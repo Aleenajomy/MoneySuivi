@@ -11,6 +11,8 @@ const investments = require('../controllers/plannerInvestmentController');
 const bills = require('../controllers/plannerBillsController');
 const emi = require('../controllers/plannerEmiController');
 const salaryPlan = require('../controllers/plannerSalaryPlanController');
+const moneyPlan = require('../controllers/moneyPlanController');
+const { STEPS, KINDS_BY_STEP, INVEST_TYPES } = require('../services/moneyPlanService');
 const { SALARY_PLAN_FIELDS } = require('../utils/plannerCalculations');
 
 const YEAR = { min: 2000, max: 2100 };
@@ -44,7 +46,7 @@ const name = (field, { required = false } = {}) => (required
   .notEmpty().withMessage(`${field} cannot be empty`).bail()
   .isLength({ max: 50 }).withMessage(`${field} must be at most 50 characters`);
 
-const kind = body('kind').optional().isIn(INCOME_KINDS).withMessage(`kind must be one of: ${INCOME_KINDS.join(', ')}`);
+const kind = body('kind').optional().isString().bail().isIn(INCOME_KINDS).withMessage(`kind must be one of: ${INCOME_KINDS.join(', ')}`);
 
 // A goal or investment id to link, or null to unlink.
 const linkId = (field) => body(field).optional()
@@ -76,10 +78,11 @@ const goalRules = (optional) => [
     .custom(value => /^\d+(\.\d{1,2})?$/.test(String(value).trim())).withMessage('monthlyContribution can have at most 2 decimal places'),
   strictDate('targetDate', { optional: true, nullable: true }),
   v.text('note', { max: 500 }),
+  v.oneOf('kind', ['GOAL', 'EMERGENCY']),
 ];
 
 const contributionRules = [
-  body('type').isIn(['CONTRIBUTION', 'WITHDRAWAL']).withMessage('type must be CONTRIBUTION or WITHDRAWAL'),
+  body('type').isString().bail().isIn(['CONTRIBUTION', 'WITHDRAWAL']).withMessage('type must be CONTRIBUTION or WITHDRAWAL'),
   money('amount', { allowZero: false }),
   strictDate('date'),
   v.text('note', { max: 300 }),
@@ -88,7 +91,7 @@ const contributionRules = [
 const investmentRules = (optional) => [
   name('name', { required: !optional }),
   (optional ? body('category').optional() : body('category'))
-    .isIn(INVESTMENT_CATEGORIES).withMessage(`category must be one of: ${INVESTMENT_CATEGORIES.join(', ')}`),
+    .isString().bail().isIn(INVESTMENT_CATEGORIES).withMessage(`category must be one of: ${INVESTMENT_CATEGORIES.join(', ')}`),
   money('monthlyPlannedAmount', { optional: true }),
   v.text('note', { max: 500 }),
 ];
@@ -109,8 +112,8 @@ const sourceRules = (optional) => [
 ];
 
 const allocationRules = (prefix, optional) => [
-  optional ? body(`${prefix}group`).optional().isIn(GROUPS).withMessage(`group must be one of: ${GROUPS.join(', ')}`)
-    : body(`${prefix}group`).isIn(GROUPS).withMessage(`group must be one of: ${GROUPS.join(', ')}`),
+  optional ? body(`${prefix}group`).optional().isString().bail().isIn(GROUPS).withMessage(`group must be one of: ${GROUPS.join(', ')}`)
+    : body(`${prefix}group`).isString().bail().isIn(GROUPS).withMessage(`group must be one of: ${GROUPS.join(', ')}`),
   name(`${prefix}name`, { required: !optional }),
   money(`${prefix}plannedAmount`, { optional }),
   body(`${prefix}matchCategories`).optional().isArray({ max: 20 }).withMessage('matchCategories must be a list of at most 20 categories'),
@@ -126,11 +129,12 @@ const allocationRules = (prefix, optional) => [
 // only be linked to that transaction or marked as already in the balance.
 const RECEIVE_MODES = ['link', 'alreadyInBalance'];
 const receiveRules = [
-  body('mode').isIn(RECEIVE_MODES).withMessage(`mode must be one of: ${RECEIVE_MODES.join(', ')}. Record new income in Add Transaction.`),
+  body('mode').isString().bail().isIn(RECEIVE_MODES).withMessage(`mode must be one of: ${RECEIVE_MODES.join(', ')}. Record new income in Add Transaction.`),
   body('expenseId').if(body('mode').equals('link')).isUUID().withMessage('expenseId is required to link a transaction'),
   money('receivedAmount', { allowZero: false, when: body('mode').equals('alreadyInBalance') }),
   body('receivedAt').if(body('mode').equals('alreadyInBalance')).exists({ values: 'falsy' }).withMessage('receivedAt is required').bail()
     // Strict: an impossible day such as 2026-02-30 is rejected rather than rolled into March.
+    .isString().withMessage('receivedAt must be a date like 2026-11-01').bail()
     .matches(/^\d{4}-\d{2}-\d{2}/).withMessage('receivedAt must be a date like 2026-11-01').bail()
     .isISO8601({ strict: true, strictSeparator: true }).withMessage('receivedAt must be a valid date'),
 ];
@@ -144,6 +148,30 @@ router.use(protect);
 
 router.get('/overview', yearMonthQuery, validate, budget.getOverview);
 
+// The money plan (Income -> Must-pay -> Save & invest -> Lifestyle): planning figures only.
+const ALL_KINDS = [...new Set(Object.values(KINDS_BY_STEP).flat())];
+const lineRules = (optional) => [
+  name('name', { required: !optional }),
+  money('amount', { optional }),
+  body('kind').optional({ values: 'null' }).isString().bail().isIn(ALL_KINDS).withMessage(`kind must be one of: ${ALL_KINDS.join(', ')}`),
+  body('investType').optional({ values: 'null' }).isString().bail().isIn(INVEST_TYPES).withMessage(`investType must be one of: ${INVEST_TYPES.join(', ')}`),
+  body('goalId').optional({ values: 'null' }).isUUID().withMessage('goalId must be a goal id'),
+];
+router.get('/money-plan', yearMonthQuery, validate, moneyPlan.getPlan);
+router.post('/money-plan/setup', [
+  ...yearMonthBody,
+  body('mode').isString().bail().isIn(['quickstart', 'copy', 'blank']).withMessage('mode must be quickstart, copy or blank'),
+  money('income', { allowZero: false, when: body('mode').equals('quickstart') }),
+], validate, moneyPlan.setUpPlan);
+router.post('/money-plan/lines', [
+  ...yearMonthBody,
+  body('step').isString().bail().isIn(STEPS).withMessage(`step must be one of: ${STEPS.join(', ')}`),
+  ...lineRules(false),
+], validate, moneyPlan.addLine);
+router.put('/money-plan/lines/:id', v.uuidParam(), lineRules(true), validate, moneyPlan.updateLine);
+router.delete('/money-plan/lines/:id', v.uuidParam(), validate, moneyPlan.deleteLine);
+router.post('/money-plan/reset', yearMonthBody, validate, moneyPlan.resetPlan);
+
 // The simple monthly salary plan: planning figures only.
 router.get('/salary-plan', yearMonthQuery, validate, salaryPlan.getPlan);
 router.post('/salary-plan/init', salaryPlanPeriod, validate, salaryPlan.initPlan);
@@ -152,7 +180,7 @@ router.post('/salary-plan/reset', salaryPlanPeriod, validate, salaryPlan.resetPl
 
 // Resetting everything is destructive for planner data, so the client must echo a confirmation word.
 router.post('/reset', [
-  body('scope').isIn(['month', 'all']).withMessage('scope must be month or all'),
+  body('scope').isString().bail().isIn(['month', 'all']).withMessage('scope must be month or all'),
   body('year').if(body('scope').equals('month')).exists().withMessage('year is required').bail().isInt(YEAR).withMessage('year must be between 2000 and 2100').toInt(),
   body('month').if(body('scope').equals('month')).exists().withMessage('month is required').bail().isInt({ min: 1, max: 12 }).withMessage('month must be between 1 and 12').toInt(),
   body('confirm').if(body('scope').equals('all')).equals('RESET').withMessage('Type RESET to reset the whole planner'),

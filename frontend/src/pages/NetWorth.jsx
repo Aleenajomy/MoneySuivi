@@ -89,7 +89,7 @@ export default function NetWorth() {
       {/* Header */}
       <PageHeader
         title="Net Worth"
-        subtitle="Track your overall wealth, liquid balance, and liabilities"
+        subtitle="What you own minus what you owe"
       />
 
       {/* Summary Balance Card */}
@@ -97,35 +97,35 @@ export default function NetWorth() {
         style={{ background: isPositive ? 'linear-gradient(135deg,#0f766e 0%,#14b8a6 100%)' : 'linear-gradient(135deg,#9f1239 0%,#e11d48 100%)' }}>
         <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/5 pointer-events-none" />
         <div className="absolute -bottom-8 -left-4 w-20 h-20 rounded-full bg-white/5 pointer-events-none" />
-        <p className="text-white/75 text-[10px] font-bold uppercase tracking-widest mb-1">Final Net Worth</p>
+        <p className="text-white/75 text-xs font-bold uppercase tracking-widest mb-1">Your net worth</p>
         <p className="text-3xl sm:text-4xl font-black text-white mb-2 tracking-tight tabular-nums">{formatCurrency(netWorth)}</p>
-        <p className="text-white/70 text-[10px] font-semibold mt-1">
-          Formula: Assets ({formatCurrency(summary.totalAssets)}) + Liquid Balance ({formatCurrency(summary.cashBalance || 0)}) + Receivables ({formatCurrency(summary.ledgerReceivable || 0)}) − Liabilities ({formatCurrency(summary.totalLiabilities)})
+        <p className="text-white/70 text-xs font-semibold mt-1">
+          Things you own ({formatCurrency(summary.totalAssets)}) + money in your accounts ({formatCurrency(summary.cashBalance || 0)}) + money people owe you ({formatCurrency(summary.ledgerReceivable || 0)}) − what you owe ({formatCurrency(summary.totalLiabilities)})
         </p>
       </div>
 
       {/* 4-Column Responsive Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
-          label="Total Assets"
+          label="Things you own"
           amount={summary.totalAssets}
           icon={TrendingUp}
           tone="secondary"
         />
         <StatCard
-          label="Liquid Balance"
+          label="In your accounts"
           amount={summary.cashBalance || 0}
           icon={Wallet}
           tone="info"
         />
         <StatCard
-          label="Outstanding Loans"
+          label="Loans left to repay"
           amount={summary.outstandingLoans || 0}
           icon={Landmark}
           tone="warning"
         />
         <StatCard
-          label="Outstanding EMIs"
+          label="EMIs left to pay"
           amount={summary.outstandingEMIs || 0}
           icon={Calendar}
           tone="danger"
@@ -136,24 +136,24 @@ export default function NetWorth() {
           <>
             <div className="card p-4 flex flex-col justify-between border dark:border-dark-border border-slate-200/80 bg-white dark:bg-dark-card shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] dark:text-gray-500 text-gray-400 uppercase font-bold tracking-wider">Lent Out</span>
+                <span className="text-xs dark:text-gray-500 text-gray-400 uppercase font-bold tracking-wider">People owe you</span>
                 <span className="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                   <HandCoins size={14} />
                 </span>
               </div>
               <p className="text-base md:text-lg font-black text-emerald-500 mt-3 tabular-nums">{formatCurrency(summary.ledgerReceivable || 0)}</p>
-              <p className="text-[9px] dark:text-gray-600 text-gray-400 mt-1">Receivable asset</p>
+              <p className="text-xs dark:text-gray-600 text-gray-400 mt-1">Counts as yours</p>
             </div>
 
             <div className="card p-4 flex flex-col justify-between border dark:border-dark-border border-slate-200/80 bg-white dark:bg-dark-card shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] dark:text-gray-500 text-gray-400 uppercase font-bold tracking-wider">Borrowed</span>
+                <span className="text-xs dark:text-gray-500 text-gray-400 uppercase font-bold tracking-wider">You owe people</span>
                 <span className="w-7 h-7 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
                   <HandCoins size={14} />
                 </span>
               </div>
               <p className="text-base md:text-lg font-black text-rose-500 mt-3 tabular-nums">{formatCurrency(summary.ledgerPayable || 0)}</p>
-              <p className="text-[9px] dark:text-gray-600 text-gray-400 mt-1">Payable liability</p>
+              <p className="text-xs dark:text-gray-600 text-gray-400 mt-1">Counts as owed</p>
             </div>
           </>
         )}
@@ -162,7 +162,7 @@ export default function NetWorth() {
         <div className="card p-4 flex flex-col justify-between border dark:border-dark-border border-slate-200/80 bg-white dark:bg-dark-card shadow-sm hover:shadow-md col-span-2 md:col-span-4 transition-all">
           <div className="flex justify-between items-start">
             <div>
-              <span className="text-[10px] dark:text-gray-500 text-gray-400 uppercase font-bold tracking-wider">Total Liabilities</span>
+              <span className="text-xs dark:text-gray-500 text-gray-400 uppercase font-bold tracking-wider">Total you owe</span>
               <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">Sum of outstanding loans, EMIs and other debts</p>
             </div>
             <span className="w-7 h-7 rounded-xl bg-danger/10 text-danger flex items-center justify-center">
@@ -177,8 +177,8 @@ export default function NetWorth() {
       <div className="segmented-control p-1 gap-1">
         {['assets', 'liabilities'].map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all capitalize ${tab === t ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white'}`}>
-            {t} ({t === 'assets' ? summary.assets.length : summary.liabilities.length})
+            className={`flex-1 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${tab === t ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white'} min-h-[44px]`}>
+            {t === 'assets' ? 'What you own' : 'What you owe'} ({t === 'assets' ? summary.assets.length : summary.liabilities.length})
           </button>
         ))}
       </div>
@@ -193,7 +193,7 @@ export default function NetWorth() {
           {tab === 'assets' && (
             <button onClick={() => openAdd('asset')}
               className="w-full py-3.5 rounded-xl border-2 border-dashed dark:border-dark-border border-light-border dark:text-gray-400 text-gray-500 text-sm font-bold flex items-center justify-center gap-2 hover:border-sky-500 hover:text-sky-500 hover:bg-sky-500/5 transition-all">
-              <Plus size={16} /> Add New Asset
+              <Plus size={16} /> Add something you own
             </button>
           )}
 
@@ -205,16 +205,16 @@ export default function NetWorth() {
                   <Info size={18} />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold dark:text-white text-slate-800">Auto-Sync Enabled</p>
-                  <p className="text-[10px] dark:text-gray-400 text-gray-500 mt-1 leading-relaxed">
-                    Your liabilities are automatically populated from active Loans & EMIs.
+                  <p className="text-xs font-bold dark:text-white text-slate-800">Loans are added for you</p>
+                  <p className="text-xs dark:text-gray-400 text-gray-500 mt-1 leading-relaxed">
+                    Active loans from Loans & EMIs show up here on their own.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('/emis')}
-                className="gradient-blue py-2 px-4 text-xs font-bold text-white rounded-xl shadow-md active:scale-95 transition-transform flex items-center justify-center gap-1 flex-shrink-0"
+                className="gradient-blue py-2 px-4 text-xs font-bold text-white rounded-xl shadow-md active:scale-95 transition-transform flex items-center justify-center gap-1 flex-shrink-0 min-h-[44px]"
               >
                 Manage Loans
               </button>
@@ -224,8 +224,8 @@ export default function NetWorth() {
           {/* Form Modal */}
           {form && (
             <Modal
-              title={`${form.mode === 'add' ? 'Add' : 'Edit'} ${form.kind === 'asset' ? 'Asset' : 'Liability'}`}
-              subtitle={form.kind === 'asset' ? 'Record personal asset, savings, or investment' : 'Record personal liability or outstanding balance'}
+              title={`${form.mode === 'add' ? 'Add' : 'Edit'} ${form.kind === 'asset' ? 'something you own' : 'something you owe'}`}
+              subtitle={form.kind === 'asset' ? 'A saving, investment, gold, property or anything of value' : 'A loan or amount you still have to pay'}
               onClose={() => setForm(null)}
               maxWidth="max-w-md"
             >
@@ -268,9 +268,9 @@ export default function NetWorth() {
           ) : (tab === 'assets' ? summary.assets : summary.liabilities).length === 0 ? (
             <EmptyState
               icon={Coins}
-              title={`No ${tab} added yet`}
+              title={tab === 'assets' ? 'Nothing added yet' : 'Nothing owed yet'}
               description="Start by setting your initial balances and tracking your wealth."
-              actionLabel={`Add ${tab === 'assets' ? 'Asset' : 'Liability'}`}
+              actionLabel={tab === 'assets' ? 'Add something you own' : 'Add something you owe'}
               onAction={() => openAdd(tab === 'assets' ? 'asset' : 'liability')}
             />
           ) : (
@@ -282,7 +282,7 @@ export default function NetWorth() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold dark:text-white text-slate-800 truncate">{item.name}</p>
-                    <p className="text-[10px] dark:text-gray-500 text-gray-400 mt-0.5">
+                    <p className="text-xs dark:text-gray-500 text-gray-400 mt-0.5">
                       {item.type} {item.isAuto ? '· Auto-Synced' : ''}
                     </p>
                   </div>
@@ -291,12 +291,12 @@ export default function NetWorth() {
                     {!item.isAuto ? (
                       <div className="flex items-center">
                         <button onClick={() => openEdit(tab === 'assets' ? 'asset' : 'liability', item)}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center dark:text-gray-500 text-gray-400 hover:text-sky-500 dark:hover:text-sky-400 transition-colors"
+                          className="w-11 h-11 rounded-lg flex items-center justify-center dark:text-gray-500 text-gray-400 hover:text-sky-500 dark:hover:text-sky-400 transition-colors"
                           title="Edit">
                           <Pencil size={13} />
                         </button>
                         <button onClick={() => setConfirmDelete({ id: item.id, kind: tab === 'assets' ? 'asset' : 'liability' })}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center dark:text-gray-500 text-gray-400 hover:text-danger transition-colors"
+                          className="w-11 h-11 rounded-lg flex items-center justify-center dark:text-gray-500 text-gray-400 hover:text-danger transition-colors"
                           title="Delete">
                           <Trash2 size={13} />
                         </button>
@@ -305,7 +305,7 @@ export default function NetWorth() {
                       <button
                         onClick={() => navigate('/emis')}
                         title="Manage Loan"
-                        className="text-[9px] text-sky-500 font-bold px-2 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 transition-all flex items-center gap-1 active:scale-95"
+                        className="text-xs text-sky-500 font-bold px-2 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 transition-all flex items-center gap-1 active:scale-95 min-h-[44px]"
                       >
                         View Loan
                       </button>
@@ -321,7 +321,7 @@ export default function NetWorth() {
         <div className="lg:col-span-1 space-y-6">
           <div className="card p-5 border dark:border-dark-border border-light-border">
             <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-4">
-              {tab === 'assets' ? 'Asset Allocation' : 'Liabilities Breakdown'}
+              {tab === 'assets' ? 'What you own, by type' : 'What you owe, by type'}
             </p>
             {allocationData.length === 0 ? (
               <div className="text-center py-12">
@@ -350,7 +350,7 @@ export default function NetWorth() {
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <p className="text-[9px] dark:text-gray-500 text-gray-400">Total</p>
+                    <p className="text-xs dark:text-gray-500 text-gray-400">Total</p>
                     <p className="text-xs font-bold dark:text-white text-slate-800">{formatCurrency(totalAllocated)}</p>
                   </div>
                 </div>
@@ -377,7 +377,7 @@ export default function NetWorth() {
       <ConfirmDialog
         open={!!confirmDelete}
         variant="delete"
-        title={`Delete ${confirmDelete?.kind === 'asset' ? 'Asset' : 'Liability'}?`}
+        title={`Delete ${confirmDelete?.name || 'this item'}?`}
         message="This entry will be permanently removed from your net worth."
         confirmText="Delete"
         onConfirm={() => {

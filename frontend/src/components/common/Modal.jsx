@@ -51,7 +51,7 @@ export default function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-slate-100 dark:hover:bg-dark-border transition-colors flex-shrink-0"
+                className="w-11 h-11 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-slate-100 dark:hover:bg-dark-border transition-colors flex-shrink-0"
                 aria-label="Dismiss"
               >
                 <X size={16} />

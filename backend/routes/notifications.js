@@ -14,8 +14,21 @@ const { protect } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const v = require('../validators/common');
 
+// The server POSTs to this address on every notification, so only the browsers' own push
+// services are accepted; anything else could point the server at an internal address.
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/,
+  /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/];
+const isPushServiceUrl = (value) => {
+  try {
+    const { protocol, hostname, port } = new URL(value);
+    return protocol === 'https:' && !port && PUSH_HOSTS.some(re => re.test(hostname));
+  } catch {
+    return false;
+  }
+};
+
 const subscribeRules = [
-  body('endpoint').isString().isURL({ protocols: ['https'], require_tld: false }).isLength({ max: 1000 }).withMessage('Invalid subscription endpoint'),
+  body('endpoint').isString().isLength({ max: 1000 }).custom(isPushServiceUrl).withMessage('Invalid subscription endpoint'),
   body('keys.p256dh').isString().isLength({ min: 1, max: 200 }),
   body('keys.auth').isString().isLength({ min: 1, max: 100 }),
   body('installedApp').optional().isBoolean().toBoolean(),

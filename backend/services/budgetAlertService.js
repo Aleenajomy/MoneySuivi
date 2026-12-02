@@ -30,19 +30,6 @@ const checkBudgetAlert = async (userId, category) => {
     if (!threshold) return null;
 
     const type = threshold === 100 ? 'critical' : 'warning';
-    // Alerts are stored under ALERT_CATEGORY with a message that starts with the budget's
-    // category; matching on that is what limits each threshold to one alert per month.
-    const existing = await prisma.notification.findFirst({
-      where: {
-        userId,
-        category: ALERT_CATEGORY,
-        type,
-        message: { startsWith: `${category} budget ` },
-        createdAt: { gte: range.gte },
-      },
-    });
-    if (existing) return null;
-
     const roundedSpent = Math.round(spent);
     const roundedLimit = Math.round(budget.monthlyLimit);
     const message = threshold === 100
@@ -51,15 +38,36 @@ const checkBudgetAlert = async (userId, category) => {
 
     const title = type === 'critical' ? `🚨 Budget Exceeded: ${category}` : `⚠️ Budget Warning: ${category}`;
 
+    // Alerts are stored under ALERT_CATEGORY with a message that starts with the budget's
+    // category; matching on that limits each threshold to one alert per month. The lock makes
+    // the check and the insert atomic, so parallel expenses cannot both pass the check.
+    const inAppNotification = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`budget-alert:${userId}:${category}:${type}`}))`;
+      const existing = await tx.notification.findFirst({
+        where: {
+          userId,
+          category: ALERT_CATEGORY,
+          type,
+          message: { startsWith: `${category} budget ` },
+          createdAt: { gte: range.gte },
+        },
+        select: { id: true },
+      });
+      if (existing) return null;
+      return tx.notification.create({ data: { userId, category: ALERT_CATEGORY, message, type, percentage: Math.round(percentage) } });
+    });
+    if (!inAppNotification) return null;
+
     const notificationService = require('./notificationService');
-    const { inAppNotification } = await notificationService.sendToUser(userId, {
+    // The in-app record is already saved above; this only delivers the push.
+    await notificationService.sendToUser(userId, {
       title,
       body: message,
       category: ALERT_CATEGORY,
       type,
       percentage: Math.round(percentage),
       data: { url: '/budgets', category },
-      saveInApp: true,
+      saveInApp: false,
     });
 
     return inAppNotification;

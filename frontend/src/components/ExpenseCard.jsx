@@ -4,11 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useExpense } from '../context/ExpenseContext'
 import { CATEGORY_COLORS, formatCurrency, formatShortDate } from '../utils/constants'
 import ConfirmDialog from './ConfirmDialog'
-
-// "Other" is stored with an internal accountType (UPI on older entries, Bank on newer ones),
-// so show the payment method the user actually picked.
-const accountLabel = (expense) =>
-  expense.paymentMethod === 'Other' ? 'Other' : expense.accountType || expense.paymentMethod
+import { transactionAccountName } from '../utils/accounts'
 
 export default function ExpenseCard({ expense, showActions = false }) {
   const navigate = useNavigate()
@@ -46,7 +42,7 @@ export default function ExpenseCard({ expense, showActions = false }) {
         <div className="flex items-center gap-2 min-w-0">
           <p className="font-semibold dark:text-white text-slate-800 text-sm truncate">{expense.title}</p>
           {expense.recurring && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-500 text-[10px] font-bold uppercase">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-500 text-xs font-bold uppercase">
               <Repeat size={10} />
               {expense.recurringType}
             </span>
@@ -57,10 +53,10 @@ export default function ExpenseCard({ expense, showActions = false }) {
             {isTransfer ? `${expense.fromAccountType} to ${expense.toAccountType}` : expense.category}
           </span>
           <span className="w-1 h-1 rounded-full dark:bg-gray-700 bg-slate-300" />
-          <span className="text-xs dark:text-gray-400 text-slate-500">{formatShortDate(expense.expenseDate)}</span>
+          <span className="text-xs dark:text-gray-400 text-slate-500 whitespace-nowrap">{formatShortDate(expense.expenseDate)}</span>
         </div>
         {expense.recurring && expense.nextRunDate && (
-          <p className="text-[10px] text-sky-500 mt-0.5 font-medium">Next: {formatShortDate(expense.nextRunDate)}</p>
+          <p className="text-xs text-sky-500 mt-0.5 font-medium">Next: {formatShortDate(expense.nextRunDate)}</p>
         )}
       </div>
 
@@ -69,15 +65,16 @@ export default function ExpenseCard({ expense, showActions = false }) {
           <p className={`font-bold text-sm tabular-nums ${isTransfer ? 'text-sky-500' : isIncome ? 'text-secondary' : 'text-danger'}`}>
             {isTransfer ? '' : isIncome ? '+' : '-'}{formatCurrency(expense.amount)}
           </p>
-          <p className="text-[10px] dark:text-gray-400 text-slate-400 mt-0.5">{isTransfer ? 'Transfer' : accountLabel(expense)}</p>
+          <p className="text-xs dark:text-gray-400 text-slate-400 mt-0.5">{isTransfer ? 'Transfer' : transactionAccountName(expense)}</p>
         </div>
         {showActions && (
           <button
             type="button"
             onClick={handleDelete}
-            className="w-7 h-7 rounded-lg flex items-center justify-center dark:text-gray-700 text-gray-600 hover:text-danger hover:bg-danger/10 transition-colors"
+            aria-label={`Delete ${expense.title}`}
+            className="w-11 h-11 -my-1 rounded-lg flex items-center justify-center dark:text-gray-400 text-slate-500 hover:text-danger hover:bg-danger/10 transition-colors"
           >
-            <Trash2 size={14} />
+            <Trash2 size={16} />
           </button>
         )}
       </div>

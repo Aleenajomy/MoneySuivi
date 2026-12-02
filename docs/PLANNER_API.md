@@ -4,8 +4,8 @@ All endpoints are under `/api/planner`, need `Authorization: Bearer <token>`, an
 change the signed-in user's records. A record that belongs to someone else returns **404**, the
 same as one that doesn't exist.
 
-The Salary Planner screen uses only the **salary plan** endpoints below. The other endpoints are kept
-for existing data, and the screen no longer calls them.
+The Salary Planner screen uses only the **money plan** and **savings goals** endpoints below. The
+older salary plan and the other endpoints are kept for existing data, and the screen no longer calls them.
 
 **The planner never creates, changes or deletes a transaction.** Salary and spending are recorded only
 in Add Transaction and History. The following were removed:
@@ -15,7 +15,46 @@ in Add Transaction and History. The following were removed:
 - `POST /investments/:id/transactions` and `DELETE /investments/transactions/:txId` (404);
 - `DELETE /investments/:id?deleteTransactions=true` (an investment that has transactions now always returns 409).
 
-## Salary plan
+## Money plan
+
+The guided monthly plan, in four steps: **1 Money coming in** (`INCOME`) → **2 Must-pay** (`NEEDS`) →
+**3 Save & invest first** (`SAVE`) → **4 Lifestyle** (`WANTS`) → left over. Each step holds named
+lines (`PlanLine` rows, at most 40 a month). Nothing here is a transaction: balances, History, EMIs,
+Lend/Borrow and Net Worth never read or change because of it.
+
+Every endpoint returns the whole month:
+`{ year, month, setUp, lines: { INCOME, NEEDS, SAVE, WANTS }, summary, goals, emiTrackerTotal, copyFrom }`.
+`summary` is `null` until the month is set up. Amounts are decimal strings in rupees, at most 2 decimals.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/money-plan?year=&month=` | | Read-only. `copyFrom` names the month a copy would come from (`older: true` when it is an older 9-field plan), or `null`. |
+| POST | `/money-plan/setup` | `year`, `month`, `mode`, `income` (quickstart only, > 0) | 201. `quickstart`: 50 / 20 / 30 split of `income`, EMIs from Loans & EMIs counted first, lines rounded down to ₹100, plus an emergency-fund goal. `copy`: lines from `copyFrom`. `blank`: no lines. 409 `PLAN_ALREADY_SET_UP`, 409 `NOTHING_TO_COPY`. |
+| POST | `/money-plan/lines` | `year`, `month`, `step`, `name`, `amount`, `kind?`, `investType?`, `goalId?` | 201. 409 `PLAN_NOT_SET_UP` if the month isn't set up. |
+| PUT | `/money-plan/lines/:id` | any of `name`, `amount`, `kind`, `investType`, `goalId` | `goalId: null` unlinks a goal. |
+| DELETE | `/money-plan/lines/:id` | | |
+| POST | `/money-plan/reset` | `year`, `month` | Clears the month's lines so it can be set up again. Goals and saved amounts stay. |
+
+**Kinds.** `NEEDS` lines may be `EMI`. `SAVE` lines may be `EMERGENCY`, `GOAL` (linked by `goalId`)
+or `INVESTMENT` with `investType` one of `MUTUAL_FUND`, `INDEX_FUND`, `PPF_NPS`, `FD_RD`, `GOLD`,
+`STOCKS`, `OTHER`. A kind or type that doesn't fit the step is dropped.
+
+**Converting older plans.** Copying from an older 9-field plan maps its figures onto lines. An
+allowance becomes an `INCOME` "Allowance" line plus a matching `NEEDS` "Covered by allowance" line,
+so the left-over amount is the same as the old plan's remaining amount. Zero figures are skipped.
+
+**Summary.**
+- `totals` holds `income`, `needs`, `save`, `invest`, `wants`, `planned`, `leftOver` and `overBy`.
+- `shares` gives each total as a percentage of income.
+- `guide` is `{ needs: 50, wants: 30, save: 20 }`.
+- `health` is a list of checks, each with a status of `good`, `warn`, `bad` or `missing`:
+  - `savingsRate`
+  - `needsShare`
+  - `wantsShare`
+  - `emiShare`, included only when EMIs are planned
+  - `emergencyMonths`: how many months of must-pay the emergency fund covers, against a target of 6, with `suggestedTarget`
+
+## Salary plan (older)
 
 The simple monthly plan: Salary → Fixed Expenses → Monthly Budget → Savings → Remaining. It is stored
 as nine planning figures on the month's `BudgetPlan` row. Nothing here is a transaction, and balances,
@@ -251,6 +290,8 @@ has at most one pin. Deleting the line removes its pins, and those transactions 
 automatic matching.
 
 ## Savings goals
+
+Goals have a `kind`: `GOAL` (default) or `EMERGENCY` (made by quick start or the first emergency-fund line, which reuse it after that).
 
 Goals only **set money aside on paper**. Adding to or withdrawing from a goal never creates a
 transaction and never changes an account balance; the month summary reports it as

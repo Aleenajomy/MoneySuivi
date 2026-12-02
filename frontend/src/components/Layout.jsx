@@ -1,43 +1,17 @@
 import { useState, useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import {
-  Home, Clock, WalletCards, CreditCard, Plus, BookOpen, TrendingUp,
-  BarChart3, WalletIcon, BellIcon, UserCircle, LogOut, Settings,
-  Sun, Moon, ChevronLeft, ChevronRight, X, HandCoins, Download, Share2, Repeat, PiggyBank
-} from 'lucide-react'
+import { UserCircle, LogOut, Sun, Moon, ChevronLeft, ChevronRight, Bell } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useNotification } from '../context/NotificationContext'
 import { useTheme } from '../context/ThemeContext'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { subscribeUserToPush } from '../utils/pushManager'
 import { registerFcmToken, setupForegroundListener } from '../services/firebase'
 import toast from 'react-hot-toast'
 import { isInstalledApp } from '../utils/platform'
-
-const mobileNavItems = [
-  { path: '/', icon: Home, label: 'Home' },
-  { path: '/history', icon: Clock, label: 'History' },
-  { path: '/emis', icon: CreditCard, label: 'EMI' },
-  { path: '/ledger', icon: BookOpen, label: 'Ledger' },
-  { path: '/networth', icon: TrendingUp, label: 'Net Worth' },
-  // A short visible label keeps six tabs on one line at 320px; assistive tech gets the full name.
-  { path: '/planner', icon: PiggyBank, label: 'Planner', ariaLabel: 'Salary Planner' },
-]
-
-const sidebarNavItems = [
-  { path: '/', icon: Home, label: 'Home' },
-  { path: '/history', icon: Clock, label: 'History' },
-  { path: '/add', icon: Plus, label: 'Add Transaction' },
-  { path: '/emis', icon: CreditCard, label: 'Loans & EMIs' },
-  { path: '/recurring', icon: Repeat, label: 'Recurring' },
-  { path: '/networth', icon: WalletCards, label: 'Net Worth' },
-  { path: '/analytics', icon: BarChart3, label: 'Analytics' },
-  { path: '/budgets', icon: WalletIcon, label: 'Budgets' },
-  { path: '/planner', icon: PiggyBank, label: 'Salary Planner' },
-  { path: '/notifications', icon: BellIcon, label: 'Alerts' },
-  { path: '/ledger', icon: HandCoins, label: 'Ledger' },
-  { path: '/profile', icon: Settings, label: 'Profile' },
-]
+import InstallBanner from './InstallBanner'
+import MobileTabBar from './nav/MobileTabBar'
+import { NAV_GROUPS, isActivePath, pageTitle } from './nav/navItems'
 
 export default function Layout() {
   const location = useLocation()
@@ -72,7 +46,7 @@ export default function Layout() {
               }}
             >
               <span className="font-bold text-xs text-slate-800 dark:text-white">{title}</span>
-              {body && <span className="text-[11px] text-gray-500 dark:text-gray-400 leading-tight">{body}</span>}
+              {body && <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">{body}</span>}
             </div>
           ),
           { icon: '🔔', duration: 4500 }
@@ -94,17 +68,6 @@ export default function Layout() {
     }
   }
 
-  const activeItem = sidebarNavItems.find(item => item.path === location.pathname) || { label: 'Dashboard' }
-
-  const isMobileItemActive = (path) => {
-    if (path === '/') {
-      return location.pathname === '/'
-    }
-    // Recurring has no tab of its own on mobile; it is opened from the EMI tab.
-    if (path === '/emis' && location.pathname === '/recurring') return true
-    return location.pathname === path || location.pathname.startsWith(path + '/')
-  }
-
   return (
     <div className="flex min-h-screen dark:bg-dark-bg bg-light-bg transition-colors duration-300 overflow-x-hidden w-full">
 
@@ -118,7 +81,7 @@ export default function Layout() {
         {/* Collapse toggle button */}
         <button
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          className="flex items-center justify-center w-7 h-7 rounded-full border dark:border-dark-border border-light-border dark:bg-dark-card bg-white dark:text-gray-400 text-gray-500 hover:text-sky-500 transition-colors absolute -right-3.5 top-5 z-50 shadow-sm"
+          className="flex items-center justify-center w-11 h-11 rounded-full border dark:border-dark-border border-light-border dark:bg-dark-card bg-white dark:text-gray-400 text-gray-500 hover:text-sky-500 transition-colors absolute -right-3.5 top-5 z-50 shadow-sm"
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {sidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
@@ -142,80 +105,81 @@ export default function Layout() {
               className="min-w-0"
             >
               <p className="font-black text-sm dark:text-white text-slate-800 tracking-tight">MoneySuivi</p>
-              <p className="text-[10px] dark:text-gray-500 text-gray-400">Finance Tracker</p>
+              <p className="text-xs dark:text-gray-500 text-gray-400">Finance Tracker</p>
             </motion.div>
           )}
         </div>
 
-        {/* Nav links */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-none">
-          {sidebarNavItems.map(({ path, icon: Icon, label }) => {
-            const isActive = location.pathname === path
-            const isAdd = path === '/add'
-            return (
-              <button
-                key={path}
-                onClick={() => navigate(path)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200 text-sm font-medium relative
-                  ${isAdd
-                    ? 'gradient-blue text-white shadow-md hover:shadow-lg mt-1 mb-1'
-                    : isActive
-                      ? 'bg-sky-500/10 text-sky-500 dark:text-sky-400'
-                      : 'dark:text-gray-400 text-gray-500 hover:dark:bg-dark-border hover:bg-light-muted hover:dark:text-gray-200 hover:text-slate-700'
-                  }`}
-                title={sidebarCollapsed ? label : undefined}
-              >
-                <div className="relative flex-shrink-0">
-                  <Icon size={18} strokeWidth={isActive || isAdd ? 2.5 : 1.8} />
-                  {label === 'Alerts' && unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[14px] h-3.5 px-0.5 rounded-full bg-danger text-white text-[8px] font-bold leading-3.5 flex items-center justify-center shadow-sm">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  )}
-                </div>
-                {!sidebarCollapsed && (
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="truncate"
-                  >
-                    {label}
-                  </motion.span>
-                )}
-                {isActive && !isAdd && (
-                  <div className="absolute left-0 top-3 bottom-3 w-1 rounded-r-md gradient-blue" />
-                )}
-              </button>
-            )
-          })}
+        <nav className="flex-1 px-3 py-2 overflow-y-auto scrollbar-none" aria-label="Main">
+          {NAV_GROUPS.map((group, gi) => (
+            <div key={group.title || 'main'} className={gi ? 'mt-3' : ''}>
+              {group.title && (sidebarCollapsed
+                ? <div className="mx-3 mb-2 border-t dark:border-dark-border border-light-border" aria-hidden="true" />
+                : <p className="px-3 mb-1 text-xs font-semibold uppercase tracking-wider dark:text-gray-500 text-slate-400">{group.title}</p>)}
+              <div className="space-y-0.5">
+                {group.items.map(({ path, icon: Icon, label, primary }) => {
+                  const isActive = isActivePath(location.pathname, path)
+                  return (
+                    <button
+                      key={path}
+                      type="button"
+                      onClick={() => navigate(path)}
+                      aria-current={isActive ? 'page' : undefined}
+                      aria-label={sidebarCollapsed ? label : undefined}
+                      className={`w-full min-h-[44px] flex items-center gap-3 px-3 rounded-xl text-left transition-all duration-200 text-sm font-medium relative
+                        ${primary
+                          ? 'gradient-blue text-white shadow-md hover:shadow-lg my-1'
+                          : isActive
+                            ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                            : 'dark:text-gray-400 text-slate-600 hover:dark:bg-dark-border hover:bg-light-muted hover:dark:text-gray-200 hover:text-slate-800'
+                        }`}
+                      title={sidebarCollapsed ? label : undefined}
+                    >
+                      <span className="relative flex-shrink-0">
+                        <Icon size={18} strokeWidth={isActive || primary ? 2.5 : 1.8} aria-hidden="true" />
+                        {path === '/notifications' && unreadCount > 0 && (
+                          <span className="absolute -top-2 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-xs font-bold flex items-center justify-center shadow-sm">
+                            {unreadCount > 9 ? '9+' : unreadCount}
+                          </span>
+                        )}
+                      </span>
+                      {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                      {isActive && !primary && <span className="absolute left-0 top-3 bottom-3 w-1 rounded-r-md gradient-blue" aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        {/* User + Logout */}
-        <div className="px-3 py-4 border-t dark:border-dark-border border-light-border space-y-2 flex-shrink-0">
+        <div className={`px-3 py-3 border-t dark:border-dark-border border-light-border flex-shrink-0 flex items-center gap-1 ${sidebarCollapsed ? 'flex-col' : ''}`}>
           <button
+            type="button"
             onClick={() => navigate('/profile')}
-            className="w-full flex items-center gap-3 px-2 py-2 rounded-xl transition-all dark:hover:bg-dark-border hover:bg-light-muted text-left"
+            className="flex-1 min-w-0 min-h-[44px] flex items-center gap-3 px-2 rounded-xl transition-all dark:hover:bg-dark-border hover:bg-light-muted text-left"
             title={sidebarCollapsed ? user?.name : undefined}
+            aria-label={sidebarCollapsed ? 'Profile' : undefined}
           >
-            <div className="w-8 h-8 rounded-xl gradient-blue flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-sm">
+            <span className="w-8 h-8 rounded-xl gradient-blue flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-sm" aria-hidden="true">
               {user?.name?.[0]?.toUpperCase() || <UserCircle size={16} />}
-            </div>
+            </span>
             {!sidebarCollapsed && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 min-w-0">
-                <p className="text-xs font-bold dark:text-gray-200 text-slate-700 truncate">{user?.name || 'User'}</p>
-                <p className="text-[10px] dark:text-gray-500 text-gray-400 truncate">{user?.email}</p>
-              </motion.div>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-bold dark:text-gray-200 text-slate-700 truncate">{user?.name || 'User'}</span>
+                <span className="block text-xs dark:text-gray-500 text-gray-400 truncate">{user?.email}</span>
+              </span>
             )}
           </button>
-          {!sidebarCollapsed && (
-            <button
-              onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-danger hover:bg-danger/10 transition-all duration-200"
-            >
-              <LogOut size={16} />
-              <span>Logout</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Logout"
+            title="Logout"
+            className="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-xl text-danger hover:bg-danger/10 transition-colors"
+          >
+            <LogOut size={18} />
+          </button>
         </div>
       </aside>
 
@@ -238,7 +202,7 @@ export default function Layout() {
             {/* Desktop Active Page Title (Visible on desktop >= 1024px) */}
             <div className="hidden lg:flex items-center gap-2 min-w-0">
               <span className="text-base font-bold dark:text-white text-slate-800 tracking-tight truncate">
-                {activeItem?.label || 'Dashboard'}
+                {pageTitle(location.pathname)}
               </span>
             </div>
           </div>
@@ -248,30 +212,30 @@ export default function Layout() {
             {/* Theme Toggle (Desktop only) */}
             <button
               onClick={toggle}
-              className="hidden lg:block p-2 rounded-xl dark:bg-dark-card bg-white border dark:border-dark-border border-light-border dark:text-gray-400 text-gray-500 hover:text-sky-500 transition-colors"
+              className="hidden lg:flex w-11 h-11 items-center justify-center rounded-xl dark:bg-dark-card bg-white border dark:border-dark-border border-light-border dark:text-gray-400 text-gray-500 hover:text-sky-500 transition-colors"
               title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-label="Toggle Theme"
             >
-              {mode === 'dark' ? <Sun size={15} className="text-yellow-400" /> : <Moon size={15} className="text-sky-500" />}
+              {mode === 'dark' ? <Sun size={18} className="text-yellow-400" /> : <Moon size={18} className="text-sky-500" />}
             </button>
 
             {/* Alerts (Visible always) */}
             <button
               onClick={() => navigate('/notifications')}
-              className="p-2 rounded-xl dark:bg-dark-card bg-white border dark:border-dark-border border-light-border dark:text-gray-400 text-gray-500 hover:text-sky-500 transition-colors relative"
+              className="w-11 h-11 flex items-center justify-center rounded-xl dark:bg-dark-card bg-white border dark:border-dark-border border-light-border dark:text-gray-400 text-gray-500 hover:text-sky-500 transition-colors relative"
               title="Alerts"
               aria-label="Alerts"
             >
-              <BellIcon size={15} />
+              <Bell size={18} />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-danger ring-2 dark:ring-dark-bg ring-light-bg" />
+                <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-danger ring-2 dark:ring-dark-bg ring-light-bg" />
               )}
             </button>
 
             {/* Mobile Profile Avatar → navigates to Profile page (mobile < 1024px only) */}
             <button
               onClick={() => navigate('/profile')}
-              className="flex lg:hidden w-8 h-8 rounded-xl gradient-blue items-center justify-center text-white font-bold text-sm shadow-sm active:scale-95 transition-transform"
+              className="flex lg:hidden w-11 h-11 rounded-xl gradient-blue items-center justify-center text-white font-bold text-sm shadow-sm active:scale-95 transition-transform"
               title="Go to Profile"
               aria-label="Go to Profile"
             >
@@ -285,248 +249,8 @@ export default function Layout() {
           <Outlet />
         </main>
 
-        {/* ── Mobile Bottom Navigation (Hidden on large screens >= 1024px) ─── */}
-        <nav
-          className="bottom-nav bg-white/95 dark:bg-dark-card/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-dark-border shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.25)] lg:hidden transition-colors duration-200"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-          aria-label="Mobile Bottom Navigation"
-        >
-          <div className="flex items-center justify-between w-full h-[60px] px-1 sm:px-2 max-w-lg mx-auto">
-            {mobileNavItems.map(({ path, icon: Icon, label, ariaLabel }) => {
-              const isActive = isMobileItemActive(path)
-              return (
-                <button
-                  key={path}
-                  onClick={() => navigate(path)}
-                  className="flex-1 flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl transition-all duration-150 select-none outline-none focus:outline-none focus-visible:outline-none focus:ring-0 active:scale-95 group relative border-none bg-transparent"
-                  aria-label={ariaLabel || label}
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  <div
-                    className={`relative flex items-center justify-center w-10 h-7 rounded-full transition-all duration-200 ${
-                      isActive
-                        ? 'bg-sky-500/15 dark:bg-sky-500/20 text-sky-500 dark:text-sky-400'
-                        : 'text-slate-400 dark:text-gray-400 group-hover:text-slate-600 dark:group-hover:text-gray-200'
-                    }`}
-                  >
-                    <Icon
-                      size={20}
-                      strokeWidth={isActive ? 2.4 : 1.8}
-                      className="transition-transform duration-200"
-                    />
-                  </div>
-                  <span
-                    className={`text-[10px] min-[360px]:text-[10.5px] min-[390px]:text-[11px] font-medium tracking-tight mt-0.5 whitespace-nowrap transition-colors duration-200 ${
-                      isActive
-                        ? 'text-sky-600 dark:text-sky-400 font-semibold'
-                        : 'text-slate-500 dark:text-gray-400 group-hover:text-slate-700 dark:group-hover:text-gray-200'
-                    }`}
-                  >
-                    {label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </nav>
-
+        <MobileTabBar unreadCount={unreadCount} />
       </div>
     </div>
-  )
-}
-
-/* ── PWA Install Banner Component ───────────────────────────── */
-function InstallBanner() {
-  const [show, setShow] = useState(false)
-  const [deferredPrompt, setDeferredPrompt] = useState(null)
-  const [isIOS, setIsIOS] = useState(false)
-  const [showIOSGuide, setShowIOSGuide] = useState(false)
-
-  useEffect(() => {
-    // Don't show if already installed as PWA
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true
-    if (isStandalone) return
-
-    // Don't show on desktop
-    const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-    if (!isMobile) return
-
-    // Check if dismissed within 7 days
-    const dismissedAt = localStorage.getItem('installBannerDismissed')
-    if (dismissedAt) {
-      const dismissedDate = new Date(dismissedAt)
-      const daysSince = (Date.now() - dismissedDate.getTime()) / (1000 * 60 * 60 * 24)
-      if (daysSince < 7) return
-    }
-
-    // Detect iOS
-    const iosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream
-    setIsIOS(iosDevice)
-
-    if (iosDevice) {
-      // iOS doesn't have beforeinstallprompt — show banner immediately
-      setShow(true)
-    } else {
-      // Android / Chrome — listen for beforeinstallprompt
-      const handler = (e) => {
-        e.preventDefault()
-        setDeferredPrompt(e)
-        setShow(true)
-      }
-      window.addEventListener('beforeinstallprompt', handler)
-      return () => window.removeEventListener('beforeinstallprompt', handler)
-    }
-  }, [])
-
-  const handleInstall = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt()
-      const result = await deferredPrompt.userChoice
-      if (result.outcome === 'accepted') {
-        setShow(false)
-      }
-      setDeferredPrompt(null)
-    } else if (isIOS) {
-      setShowIOSGuide(true)
-    }
-  }
-
-  const handleDismiss = () => {
-    setShow(false)
-    setShowIOSGuide(false)
-    localStorage.setItem('installBannerDismissed', new Date().toISOString())
-  }
-
-  if (!show) return null
-
-  return (
-    <>
-      <AnimatePresence>
-        <motion.div
-          initial={{ y: -80, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -80, opacity: 0 }}
-          transition={{ type: 'spring', damping: 20, stiffness: 250 }}
-          className="fixed top-0 left-0 right-0 z-[80] px-3 pt-2 lg:hidden"
-        >
-          <div className="w-full max-w-lg mx-auto rounded-2xl border shadow-xl overflow-hidden
-            dark:bg-dark-card dark:border-dark-border bg-white border-slate-200">
-            {/* Gradient accent */}
-            <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500" />
-
-            <div className="p-3.5 flex items-center gap-3">
-              {/* Icon */}
-              <img
-                src="/logo.png?v=2"
-                alt="MoneySuivi Logo"
-                className="w-10 h-10 rounded-xl object-contain shadow-md shadow-sky-500/20 flex-shrink-0"
-              />
-
-              {/* Text */}
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold dark:text-white text-slate-800 leading-tight">
-                  Install MoneySuivi
-                </p>
-                <p className="text-[10px] dark:text-gray-500 text-gray-400 mt-0.5 leading-tight">
-                  Add to your home screen for the best experience
-                </p>
-              </div>
-
-              {/* Actions */}
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={handleInstall}
-                  className="px-3.5 py-1.5 rounded-xl gradient-blue text-white text-[11px] font-bold shadow-md shadow-sky-500/20 active:scale-95 transition-transform flex items-center gap-1.5"
-                >
-                  <Download size={12} />
-                  Install
-                </button>
-                <button
-                  onClick={handleDismiss}
-                  className="w-7 h-7 rounded-lg dark:bg-dark-border bg-slate-100 flex items-center justify-center dark:text-gray-500 text-gray-400 hover:text-red-400 transition-colors"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </AnimatePresence>
-
-      {/* iOS Install Guide Overlay */}
-      <AnimatePresence>
-        {showIOSGuide && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm flex items-center justify-center px-4"
-            onClick={handleDismiss}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden
-                dark:bg-dark-card dark:border-dark-border bg-white border-slate-200"
-            >
-              <div className="h-1.5 w-full bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500" />
-              <div className="p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <img src="/logo.png?v=2" alt="MoneySuivi Logo" className="w-6 h-6 rounded-lg object-contain shadow-sm shadow-sky-500/20" />
-                    <h3 className="text-sm font-bold dark:text-white text-slate-800">Install MoneySuivi</h3>
-                  </div>
-                  <button
-                    onClick={handleDismiss}
-                    className="w-7 h-7 rounded-lg dark:bg-dark-border bg-slate-100 flex items-center justify-center dark:text-gray-400 text-gray-500"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3 p-3 rounded-xl dark:bg-dark-bg bg-slate-50">
-                    <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center font-bold text-sm">1</div>
-                    <div className="flex-1">
-                      <p className="text-xs font-semibold dark:text-gray-200 text-slate-700">Tap the Share button</p>
-                      <p className="text-[10px] dark:text-gray-500 text-gray-400 flex items-center gap-1 mt-0.5">
-                        <Share2 size={10} /> at the bottom of Safari
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-3 rounded-xl dark:bg-dark-bg bg-slate-50">
-                    <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center font-bold text-sm">2</div>
-                    <div className="flex-1">
-                      <p className="text-xs font-semibold dark:text-gray-200 text-slate-700">Scroll down and tap</p>
-                      <p className="text-[10px] dark:text-gray-500 text-gray-400 mt-0.5">"Add to Home Screen"</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-3 rounded-xl dark:bg-dark-bg bg-slate-50">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-sm">3</div>
-                    <div className="flex-1">
-                      <p className="text-xs font-semibold dark:text-gray-200 text-slate-700">Tap "Add" to confirm</p>
-                      <p className="text-[10px] dark:text-gray-500 text-gray-400 mt-0.5">MoneySuivi will appear on your home screen</p>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleDismiss}
-                  className="w-full mt-4 py-2.5 rounded-xl gradient-blue text-white text-xs font-bold shadow-md shadow-sky-500/20 active:scale-95 transition-transform"
-                >
-                  Got it!
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
   )
 }

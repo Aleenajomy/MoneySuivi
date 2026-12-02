@@ -9,7 +9,7 @@ const { sendPushNotification } = require('../../services/pushService');
 beforeEach(resetDb);
 after(() => prisma.$disconnect());
 
-const subscription = (n) => ({ endpoint: `https://push.example.test/sub-${n}`, keys: { p256dh: `p256dh-${n}`, auth: `auth-${n}` } });
+const subscription = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/sub-${n}`, keys: { p256dh: `p256dh-${n}`, auth: `auth-${n}` } });
 
 test('devices registered from a browser tab are stored but marked as not the installed app', async () => {
   const user = await createUser();
@@ -61,5 +61,14 @@ test('web push is sent only to installed-app subscriptions', async () => {
   } finally {
     webpush.sendNotification = original;
   }
-  assert.deepEqual(sent, ['https://push.example.test/sub-2']);
+  assert.deepEqual(sent, ['https://fcm.googleapis.com/fcm/send/sub-2']);
+});
+
+test('a push subscription must point at a browser push service, never an internal address', async () => {
+  const user = await createUser();
+  for (const endpoint of ['https://10.0.0.5/x', 'https://localhost:5432/x', 'https://169.254.169.254/latest', 'https://fcm.googleapis.com:8443/x', 'http://fcm.googleapis.com/x']) {
+    const res = await request(app).post('/api/notifications/subscribe').set(auth(user)).send({ ...subscription(1), endpoint });
+    assert.equal(res.status, 400, endpoint);
+  }
+  assert.equal(await prisma.pushSubscription.count({ where: { userId: user.id } }), 0);
 });

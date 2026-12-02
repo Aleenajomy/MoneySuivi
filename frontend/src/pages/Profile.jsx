@@ -97,11 +97,11 @@ export default function Profile() {
             <h2 className="font-black text-lg dark:text-gray-100 text-slate-800 truncate">{user?.name}</h2>
             <p className="text-gray-500 dark:text-gray-500 text-xs truncate mt-0.5">{user?.email}</p>
             {user?.createdAt && (
-              <p className="text-gray-600 dark:text-gray-700 text-[10px] mt-1.5 font-medium">Joined {formatDate(user.createdAt)}</p>
+              <p className="text-gray-600 dark:text-gray-700 text-xs mt-1.5 font-medium">Joined {formatDate(user.createdAt)}</p>
             )}
           </div>
           <button onClick={() => setEditing(!editing)}
-            className="w-10 h-10 rounded-xl dark:bg-dark-border bg-light-border flex items-center justify-center hover:text-sky-500 hover:dark:bg-dark-border/80 hover:bg-slate-100/60 active:scale-95 transition-all"
+            className="w-11 h-11 rounded-xl dark:bg-dark-border bg-light-border flex items-center justify-center hover:text-sky-500 hover:dark:bg-dark-border/80 hover:bg-slate-100/60 active:scale-95 transition-all"
             aria-label="Edit Profile">
             <User size={16} className="dark:text-gray-400 text-gray-500" />
           </button>
@@ -114,12 +114,12 @@ export default function Profile() {
           <p className="text-xs font-bold text-gray-500 dark:text-gray-500 uppercase tracking-widest mb-4">Edit Profile</p>
           <form onSubmit={handleSave} className="space-y-4">
             <div>
-              <label className="text-[10px] font-bold dark:text-gray-500 text-gray-400 uppercase tracking-wide">Full Name</label>
+              <label className="text-xs font-bold dark:text-gray-500 text-gray-400 uppercase tracking-wide">Full Name</label>
               <input className="input text-xs" value={form.name}
                 onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
             </div>
             <div>
-              <label className="text-[10px] font-bold dark:text-gray-500 text-gray-400 uppercase tracking-wide">Monthly Budget Limit (₹)</label>
+              <label className="text-xs font-bold dark:text-gray-500 text-gray-400 uppercase tracking-wide">Monthly Budget Limit (₹)</label>
               <input type="number" className="input text-xs" value={form.budgetLimit}
                 onChange={e => setForm(p => ({ ...p, budgetLimit: e.target.value }))} required />
             </div>
@@ -172,7 +172,7 @@ export default function Profile() {
               { key: 'confirm', label: 'Confirm Password', placeholder: 'Re-enter new password' },
             ].map(({ key, label, placeholder }) => (
               <div key={key} className="space-y-1">
-                <label className="text-[10px] font-bold dark:text-gray-500 text-gray-400 uppercase tracking-wide">{label}</label>
+                <label className="text-xs font-bold dark:text-gray-500 text-gray-400 uppercase tracking-wide">{label}</label>
                 <div className="relative">
                   <input
                     type={showPw ? 'text' : 'password'}
@@ -183,7 +183,7 @@ export default function Profile() {
                   />
                   {key === 'newPw' && (
                     <button type="button" onClick={() => setShowPw(s => !s)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-sky-500 p-1">
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-sky-500 p-1 min-w-[44px] min-h-[44px] inline-flex items-center justify-center">
                       {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   )}
@@ -209,7 +209,7 @@ export default function Profile() {
               </div>
               <div className="flex-1 text-left">
                 <span className="text-xs font-bold text-orange-500 block">Reset All Data</span>
-                <span className="text-[10px] dark:text-gray-500 text-gray-400">Delete all transactions, budgets, EMIs & more</span>
+                <span className="text-xs dark:text-gray-500 text-gray-400">Delete all transactions, budgets, EMIs & more</span>
               </div>
             </button>
             <button onClick={handleLogout}
@@ -303,7 +303,7 @@ function Modal({ title, onClose, children }) {
         <div className="flex items-center justify-between px-5 py-4 border-b dark:border-dark-border border-light-border">
           <h2 className="font-bold text-base dark:text-white">{title}</h2>
           <button onClick={onClose}
-            className="w-8 h-8 rounded-xl flex items-center justify-center
+            className="w-11 h-11 rounded-xl flex items-center justify-center
                        dark:bg-dark-border dark:text-gray-400
                        bg-light-border text-gray-600">
             <X size={16} />
@@ -395,7 +395,7 @@ function HelpModal({ onClose }) {
     },
     {
       q: 'Can I edit, delete, search, or export transactions?',
-      a: 'Yes. Open History to search and filter transactions, download CSV or PDF reports for a date range, edit a transaction, or delete it.',
+      a: 'Yes. Open History to search and filter transactions, download Excel or PDF reports for a date range, edit a transaction, or delete it.',
     },
     {
       q: 'What does Analytics show?',

@@ -91,18 +91,29 @@ const checkDueEMIs = async (now = new Date()) => {
     where: { active: true, nextDueDate: { gte: today, lte: threeDaysLater } },
   });
 
+  let sent = 0;
   for (const emi of upcomingEMIs) {
     const amountStr = emi.emiAmount ? ` (₹${Math.round(emi.emiAmount)})` : '';
-    await notificationService.sendToUser(emi.userId, {
-      title: '💳 EMI Reminder',
-      body: `Your EMI payment for ${emi.title}${amountStr} is due soon.`,
-      category: 'EMI',
-      type: 'warning',
-      data: { url: '/emis', emiId: emi.id },
-      saveInApp: true,
-    }).catch(err => logger.error('[Cron] EMI reminder failed', { error: err.message }));
+    const due = emi.nextDueDate.toISOString().slice(0, 10);
+    const body = `Your EMI payment for ${emi.title}${amountStr} is due on ${due}.`;
+    try {
+      // One reminder per loan and due date: the job runs daily while the EMI is in the window.
+      const created = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`emi-reminder:${emi.id}:${due}`}))`;
+        const already = await tx.notification.findFirst({ where: { userId: emi.userId, category: 'EMI', message: body }, select: { id: true } });
+        if (already) return null;
+        return tx.notification.create({ data: { userId: emi.userId, category: 'EMI', message: body, type: 'warning' } });
+      });
+      if (!created) continue;
+      sent += 1;
+      notificationService.sendToUser(emi.userId, {
+        title: '💳 EMI Reminder', body, category: 'EMI', type: 'warning', data: { url: '/emis', emiId: emi.id }, saveInApp: false,
+      }).catch(err => logger.error('[Cron] EMI reminder push failed', { error: err.message }));
+    } catch (error) {
+      logger.error('[Cron] EMI reminder failed', { error: error.message });
+    }
   }
-  return { reminders: upcomingEMIs.length };
+  return { due: upcomingEMIs.length, sent };
 };
 
 const BILL_REMINDER_CATEGORY = 'Bill Reminder';
@@ -164,21 +175,20 @@ const sendDailySummaries = async (now = new Date()) => {
     where: { type: 'expense', expenseDate: { gte: today, lt: tomorrow } },
     _sum: { amount: true },
   });
-  const spentByUser = new Map(totals.map(t => [t.userId, t._sum.amount || 0]));
-  const users = await prisma.user.findMany({ select: { id: true } });
-
-  for (const user of users) {
-    const total = spentByUser.get(user.id) || 0;
-    await notificationService.sendToUser(user.id, {
+  // Only users who spent something get a summary, and it is a push only: a daily in-app row for
+  // every user would grow the notifications table without limit.
+  const spenders = totals.filter(t => (t._sum.amount || 0) > 0);
+  for (const { userId, _sum } of spenders) {
+    await notificationService.sendToUser(userId, {
       title: '📅 Daily Spending Summary',
-      body: `You spent ₹${total.toFixed(0)} today across all categories.`,
+      body: `You spent ₹${_sum.amount.toFixed(0)} today across all categories.`,
       category: 'Daily Summary',
       type: 'info',
       data: { url: '/' },
-      saveInApp: true,
+      saveInApp: false,
     }).catch(err => logger.error('[Cron] Daily summary failed', { error: err.message }));
   }
-  return { users: users.length };
+  return { users: spenders.length };
 };
 
 // Every run logs start, outcome and duration so a silently failing job shows up in Render logs.

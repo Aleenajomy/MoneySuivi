@@ -51,17 +51,17 @@ const sharedRules = (optional) => [
 const listRules = [
   query('page').optional().isInt({ min: 1, max: 100000 }).toInt(),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit must be between 1 and 100').toInt(),
-  query('type').optional().isIn([...TYPES, 'All']),
+  query('type').optional().isString().bail().isIn([...TYPES, 'All']),
   query('category').optional().isString().isLength({ max: 50 }),
   query('search').optional().isString().isLength({ max: 100 }),
   query('recurring').optional().isBoolean().withMessage('recurring must be true or false').toBoolean(),
-  query('startDate').optional({ values: 'falsy' }).isISO8601(),
-  query('endDate').optional({ values: 'falsy' }).isISO8601(),
+  query('startDate').optional({ values: 'falsy' }).isString().bail().isISO8601(),
+  query('endDate').optional({ values: 'falsy' }).isString().bail().isISO8601(),
 ];
 
 router.use(protect);
 
-router.get('/analytics', [query('period').optional().isIn(['this_month', 'last_month', 'this_year', 'all_time'])], validate, getAnalytics);
+router.get('/analytics', [query('period').optional().isString().bail().isIn(['this_month', 'last_month', 'this_year', 'all_time'])], validate, getAnalytics);
 router.get('/balances', getBalances);
 router.get('/', listRules, validate, getExpenses);
 router.get('/:id', v.uuidParam(), validate, getExpense);

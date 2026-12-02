@@ -45,7 +45,7 @@
 - Multiple **payment methods**: Cash, UPI, Credit Card, Debit Card
 - **Multi-account support**: Bank, Wallet, UPI, Credit Card
 - Advanced **filter & search** by category, date range, and keyword
-- Export full history as **CSV or PDF**
+- Export full history as **Excel (.xlsx) or PDF**
 
 ### 🔁 Recurring Expenses
 - Schedule **weekly/monthly** recurring transactions (rent, subscriptions, EMIs)
@@ -140,7 +140,7 @@ MoneySuivi/
 │   │   ├── budgetController.js       # Budget CRUD + alert triggers
 │   │   ├── emiController.js          # Loan/EMI CRUD, installment payments
 │   │   ├── expenseController.js      # Transaction CRUD, analytics
-│   │   ├── exportController.js       # CSV & PDF generation
+│   │   ├── exportController.js       # Excel & PDF generation
 │   │   ├── ledgerController.js       # Borrow/lend contacts & entries
 │   │   ├── netWorthController.js     # Assets & liabilities
 │   │   └── notificationController.js # Push subscriptions & alerts
@@ -261,7 +261,7 @@ MoneySuivi/
 | `PUT` | `/api/expenses/:id` | Edit transaction |
 | `DELETE` | `/api/expenses/:id` | Delete transaction |
 | `GET` | `/api/expenses/analytics` | Monthly + category analytics |
-| `GET` | `/api/export/csv` | Export as CSV |
+| `GET` | `/api/export/xlsx` | Export as Excel (.xlsx) |
 | `GET` | `/api/export/pdf` | Export as PDF |
 
 ### Budgets

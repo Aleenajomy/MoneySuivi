@@ -23,6 +23,7 @@ import EMITracker from './pages/EMITracker'
 import NetWorth from './pages/NetWorth'
 import Ledger from './pages/Ledger'
 import SalaryPlanner from './pages/SalaryPlanner'
+import NotFound from './pages/NotFound'
 import Recurring from './pages/Recurring'
 import Layout from './components/Layout'
 
@@ -73,6 +74,7 @@ export default function App() {
                     <Route path="profile" element={<Profile />} />
                     <Route path="add" element={<AddExpense />} />
                     <Route path="edit/:id" element={<AddExpense />} />
+                    <Route path="*" element={<NotFound />} />
                   </Route>
                 </Routes>
                   </HashRouter>
