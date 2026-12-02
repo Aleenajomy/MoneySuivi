@@ -146,7 +146,7 @@ export default function GoalsCard({ goals, plannedFor, onSaveGoal, onDeleteGoal,
                   </p>
                 </div>
                 <button type="button" onClick={() => setEditing(goal)} aria-label={`Edit ${goal.name}`}
-                  className="w-10 h-10 -mt-1 -mr-1 rounded-xl flex items-center justify-center dark:text-gray-400 text-slate-500 hover:text-sky-500 hover:bg-sky-500/10">
+                  className="w-11 h-11 -mt-1 -mr-1 rounded-xl flex items-center justify-center dark:text-gray-400 text-slate-500 hover:text-sky-500 hover:bg-sky-500/10">
                   <Pencil size={15} />
                 </button>
               </div>

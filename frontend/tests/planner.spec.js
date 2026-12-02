@@ -32,7 +32,7 @@ test.describe('Salary Planner', () => {
   test('opens from the bottom nav and offers a one-step plan for a new month', async ({ page }) => {
     const mock = await setupPlannerMock(page);
     await page.goto('/#/');
-    await page.locator('nav[aria-label="Mobile Bottom Navigation"]').getByRole('button', { name: 'Salary Planner' }).click();
+    await page.locator('nav[aria-label="Mobile Bottom Navigation"]').getByRole('button', { name: 'Plan' }).click();
     await expect(page).toHaveURL(/#\/planner$/);
     await expect(page.getByTestId('quick-start')).toBeVisible();
     await expect(page.getByText('Your EMIs (₹4,100 a month) are added as must-pay first.')).toBeVisible();

@@ -81,7 +81,7 @@ return (
             <button
               type="button"
               onClick={startCreate}
-              className="w-10 h-10 rounded-xl gradient-blue flex items-center justify-center active:scale-95 shadow-md shadow-sky-500/20"
+              className="w-11 h-11 rounded-xl gradient-blue flex items-center justify-center active:scale-95 shadow-md shadow-sky-500/20"
               title="Add Budget"
             >
               <Plus size={20} className="text-white" />
@@ -173,14 +173,14 @@ return (
                       </span>
                       <div>
                         <p className="font-bold text-xs dark:text-white text-slate-800">{b.category}</p>
-                        <p className="text-[10px] dark:text-gray-400 text-slate-500 mt-0.5">Category budget</p>
+                        <p className="text-xs dark:text-gray-400 text-slate-500 mt-0.5">Category budget</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => startEdit(b)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center dark:text-gray-400 text-slate-400 hover:text-sky-500 dark:hover:text-sky-400 transition-colors"
+                        className="w-11 h-11 rounded-lg flex items-center justify-center dark:text-gray-400 text-slate-400 hover:text-sky-500 dark:hover:text-sky-400 transition-colors"
                         title="Edit Limit"
                       >
                         <Edit2 size={13} />
@@ -188,7 +188,7 @@ return (
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(b.id)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center dark:text-gray-400 text-slate-400 hover:text-danger transition-colors"
+                        className="w-11 h-11 rounded-lg flex items-center justify-center dark:text-gray-400 text-slate-400 hover:text-danger transition-colors"
                         title="Delete Budget"
                       >
                         <Trash2 size={13} />
@@ -199,9 +199,9 @@ return (
                   <div className="mb-4">
                     <div className="flex items-baseline justify-between mb-2">
                       <span className="text-sm font-black dark:text-white text-slate-800 tabular-nums">
-                        {formatCurrency(b.spent)} <span className="text-slate-400 dark:text-gray-500 font-semibold text-[10px]">/ {formatCurrency(b.monthlyLimit)}</span>
+                        {formatCurrency(b.spent)} <span className="text-slate-400 dark:text-gray-500 font-semibold text-xs">/ {formatCurrency(b.monthlyLimit)}</span>
                       </span>
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full tabular-nums ${isExceeded ? 'bg-red-500/10 text-red-500'
+                      <span className={`text-xs font-black px-2 py-0.5 rounded-full tabular-nums ${isExceeded ? 'bg-red-500/10 text-red-500'
                           : b.percentage >= 70 ? 'bg-yellow-400/10 text-yellow-500'
                             : 'bg-emerald-500/10 text-emerald-500'
                         }`}>
@@ -214,7 +214,7 @@ return (
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center mt-2 pt-2 border-t dark:border-dark-border/60 border-slate-100 text-[11px]">
+                <div className="flex justify-between items-center mt-2 pt-2 border-t dark:border-dark-border/60 border-slate-100 text-xs">
                   <span className={`font-bold tabular-nums ${isExceeded ? 'text-red-500' : 'dark:text-gray-400 text-slate-600'}`}>
                     {isExceeded ? 'Limit Exceeded' : `${formatCurrency(b.remaining)} left`}
                   </span>

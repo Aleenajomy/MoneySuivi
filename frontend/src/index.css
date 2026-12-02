@@ -195,7 +195,7 @@
   }
 
   .label {
-    @apply block text-[11px] font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-gray-400;
+    @apply block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-gray-400;
   }
 
   /* Bottom nav — mobile & tablet only, hidden on desktop */

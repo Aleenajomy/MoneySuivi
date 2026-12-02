@@ -1,155 +1,91 @@
 import { test, expect } from '@playwright/test';
 import { setupApiMocks } from './helpers/mockApi';
 
+const nav = (page) => page.locator('nav[aria-label="Mobile Bottom Navigation"]');
+
 test.describe('Mobile Bottom Navigation UI', () => {
   test.beforeEach(async ({ page }) => {
-    // Set a mobile viewport by default
     await page.setViewportSize({ width: 390, height: 844 });
     await setupApiMocks(page, { loggedIn: true });
     await page.goto('/#/');
     await page.waitForLoadState('networkidle');
   });
 
-  test('should display exactly 6 navigation items in the correct order', async ({ page }) => {
-    const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-    await expect(bottomNav).toBeVisible();
-
-    const buttons = bottomNav.locator('button');
-    await expect(buttons).toHaveCount(6);
-
-    const labels = await buttons.evaluateAll((btns) =>
-      btns.map((b) => b.querySelector('span')?.textContent?.trim())
-    );
-
-    expect(labels).toEqual(['Home', 'History', 'EMI', 'Ledger', 'Net Worth', 'Planner']);
+  test('shows Home, History, Add, Plan and More in that order', async ({ page }) => {
+    const buttons = nav(page).getByRole('button');
+    await expect(buttons).toHaveCount(5);
+    const names = await buttons.evaluateAll(btns => btns.map(b => b.getAttribute('aria-label') || b.textContent.trim()));
+    expect(names).toEqual(['Home', 'History', 'Add Transaction', 'Plan', 'More']);
   });
 
-  test('should NOT include Add, Alerts, or Profile in the mobile bottom navigation', async ({ page }) => {
-    const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-    await expect(bottomNav.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
-    await expect(bottomNav.getByRole('button', { name: 'Alerts', exact: true })).toHaveCount(0);
-    await expect(bottomNav.getByRole('button', { name: 'Profile', exact: true })).toHaveCount(0);
+  test('the centre Add button opens a new transaction', async ({ page }) => {
+    await nav(page).getByRole('button', { name: 'Add Transaction' }).click();
+    await expect(page).toHaveURL(/#\/add/);
+    await expect(nav(page).getByRole('button', { name: 'Add Transaction' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('should keep existing floating + Add Transaction button separate from navbar', async ({ page }) => {
-    const fab = page.getByRole('button', { name: 'Add Transaction' });
-    await expect(fab).toBeVisible();
+  test('highlights the current tab as you move between them', async ({ page }) => {
+    const home = nav(page).getByRole('button', { name: 'Home' });
+    const history = nav(page).getByRole('button', { name: 'History' });
+    const plan = nav(page).getByRole('button', { name: 'Plan' });
+    await expect(home).toHaveAttribute('aria-current', 'page');
 
-    const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-    const fabBox = await fab.boundingBox();
-    const navBox = await bottomNav.boundingBox();
-
-    expect(fabBox).not.toBeNull();
-    expect(navBox).not.toBeNull();
-
-    // FAB bottom should be above or at the top border of the bottom nav (not overlapping inside the nav)
-    expect(fabBox.y + fabBox.height).toBeLessThanOrEqual(navBox.y + 1);
-  });
-
-  test('should highlight active route correctly for all 6 destinations and update on navigation', async ({ page }) => {
-    const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-
-    // 1. Initially on Home (/)
-    const homeBtn = bottomNav.getByRole('button', { name: 'Home' });
-    await expect(homeBtn).toHaveAttribute('aria-current', 'page');
-    await expect(homeBtn.locator('span')).toHaveClass(/text-sky-600|text-sky-400/);
-
-    // 2. Navigate to History
-    const historyBtn = bottomNav.getByRole('button', { name: 'History' });
-    await historyBtn.click();
+    await history.click();
     await expect(page).toHaveURL(/#\/history/);
-    await expect(historyBtn).toHaveAttribute('aria-current', 'page');
-    await expect(homeBtn).not.toHaveAttribute('aria-current', 'page');
+    await expect(history).toHaveAttribute('aria-current', 'page');
+    await expect(home).not.toHaveAttribute('aria-current', 'page');
 
-    // 3. Navigate to EMI
-    const emiBtn = bottomNav.getByRole('button', { name: 'EMI' });
-    await emiBtn.click();
-    await expect(page).toHaveURL(/#\/emis/);
-    await expect(emiBtn).toHaveAttribute('aria-current', 'page');
-    await expect(historyBtn).not.toHaveAttribute('aria-current', 'page');
-
-    // 4. Navigate to Ledger
-    const ledgerBtn = bottomNav.getByRole('button', { name: 'Ledger' });
-    await ledgerBtn.click();
-    await expect(page).toHaveURL(/#\/ledger/);
-    await expect(ledgerBtn).toHaveAttribute('aria-current', 'page');
-    await expect(emiBtn).not.toHaveAttribute('aria-current', 'page');
-
-    // 5. Navigate to Net Worth
-    const netWorthBtn = bottomNav.getByRole('button', { name: 'Net Worth' });
-    await netWorthBtn.click();
-    await expect(page).toHaveURL(/#\/networth/);
-    await expect(netWorthBtn).toHaveAttribute('aria-current', 'page');
-    await expect(ledgerBtn).not.toHaveAttribute('aria-current', 'page');
-
-    // 6. Navigate to Salary Planner (short visible label, full accessible name)
-    const plannerBtn = bottomNav.getByRole('button', { name: 'Salary Planner' });
-    await plannerBtn.click();
+    await plan.click();
     await expect(page).toHaveURL(/#\/planner/);
-    await expect(plannerBtn).toHaveAttribute('aria-current', 'page');
-    await expect(netWorthBtn).not.toHaveAttribute('aria-current', 'page');
+    await expect(plan).toHaveAttribute('aria-current', 'page');
   });
 
-  test('should have no black borders or outlines around nav buttons', async ({ page }) => {
-    const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-    const homeBtn = bottomNav.getByRole('button', { name: 'Home' });
+  test('More lists every other page, grouped, and closes with Escape', async ({ page }) => {
+    const more = nav(page).getByRole('button', { name: 'More' });
+    await more.click();
+    const sheet = page.getByRole('dialog', { name: 'More' });
+    await expect(sheet).toBeVisible();
+    for (const group of ['Plan & save', 'Pay & track', 'Account']) await expect(sheet.getByRole('heading', { name: group })).toBeVisible();
+    for (const name of ['Budgets', 'Net Worth', 'Loans & EMIs', 'Recurring', 'Lend & Borrow', 'Analytics', 'Alerts', 'Profile']) {
+      await expect(sheet.getByRole('button', { name: new RegExp(`^${name.replace('&', '\\&')}`) })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
 
-    await homeBtn.focus();
-    const border = await homeBtn.evaluate((el) => {
-      const style = window.getComputedStyle(el);
-      return {
-        borderWidth: style.borderWidth,
-        outlineStyle: style.outlineStyle,
-        outlineWidth: style.outlineWidth,
-      };
-    });
+    await more.click();
+    await sheet.getByRole('button', { name: /^Loans & EMIs/ }).click();
+    await expect(page).toHaveURL(/#\/emis/);
+    await expect(sheet).toHaveCount(0);
+    await expect(more).toHaveAttribute('aria-current', 'page');
+  });
 
-    expect(border.outlineStyle === 'none' || border.outlineWidth === '0px').toBeTruthy();
+  test('every tab is at least 44px tall', async ({ page }) => {
+    const boxes = await nav(page).getByRole('button').evaluateAll(btns => btns.map(b => b.getBoundingClientRect().height));
+    for (const h of boxes) expect(h).toBeGreaterThanOrEqual(44);
   });
 
   const viewports = [
-    { name: '320x568 (Small Mobile)', width: 320, height: 568 },
-    { name: '360x800 (Standard Android)', width: 360, height: 800 },
-    { name: '375x667 (iPhone SE)', width: 375, height: 667 },
-    { name: '390x844 (iPhone 12/13/14)', width: 390, height: 844 },
-    { name: '412x915 (Pixel 7 / Galaxy)', width: 412, height: 915 },
-    { name: '430x932 (iPhone Pro Max)', width: 430, height: 932 },
-    { name: '844x390 (Landscape Mobile)', width: 844, height: 390 },
+    { width: 320, height: 568 }, { width: 360, height: 800 }, { width: 375, height: 667 }, { width: 390, height: 844 },
+    { width: 412, height: 915 }, { width: 430, height: 932 }, { width: 844, height: 390 },
   ];
-
   for (const vp of viewports) {
-    test(`should render cleanly without overflow at ${vp.name}`, async ({ page }) => {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-      await expect(bottomNav).toBeVisible();
-
-      // Check that Net Worth label does not wrap
-      const netWorthSpan = bottomNav.getByRole('button', { name: 'Net Worth' }).locator('span');
-      await expect(netWorthSpan).toBeVisible();
-
-      const spanBox = await netWorthSpan.boundingBox();
-      expect(spanBox).not.toBeNull();
-      // Should be single line height (< 20px)
-      expect(spanBox.height).toBeLessThan(22);
-
-      const plannerBox = await bottomNav.getByRole('button', { name: 'Salary Planner' }).locator('span').boundingBox();
-      expect(plannerBox.height).toBeLessThan(22);
-      expect(plannerBox.x + plannerBox.width).toBeLessThanOrEqual(vp.width);
-
-      // Check horizontal overflow of window
-      const hasHorizontalScroll = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > window.innerWidth;
-      });
-      expect(hasHorizontalScroll).toBeFalsy();
+    test(`fits on one line without overflow at ${vp.width}x${vp.height}`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await expect(nav(page)).toBeVisible();
+      for (const name of ['Home', 'History', 'Plan', 'More']) {
+        const box = await nav(page).getByRole('button', { name }).locator('span').last().boundingBox();
+        expect(box.height).toBeLessThan(22);
+        expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     });
   }
 
-  test('desktop view (>=1024px) should show sidebar and hide mobile bottom nav', async ({ page }) => {
+  test('desktop (>=1024px) shows the grouped sidebar and hides the tab bar', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-    await expect(bottomNav).not.toBeVisible();
-
+    await expect(nav(page)).not.toBeVisible();
     const sidebar = page.locator('aside.sidebar');
     await expect(sidebar).toBeVisible();
+    for (const group of ['Plan & save', 'Pay & track', 'Account']) await expect(sidebar.getByText(group, { exact: true })).toBeVisible();
   });
 });

@@ -1,19 +1,4 @@
-const EXACT_AMOUNT = /^-?\d+(\.\d{1,2})?$/
-
-// Shows paise only when there are any, so ₹4,999.50 is never rounded up to ₹5,000. Very large
-// totals arrive from the API as exact decimal strings; Intl formats those without going through
-// a float, so no paisa is lost on screen either.
-export const formatAmount = (amount) => {
-  const exact = typeof amount === 'string' && EXACT_AMOUNT.test(amount)
-  const value = exact ? amount : (Number(amount) || 0)
-  const hasPaise = exact ? !/^-?\d+(\.00?)?$/.test(amount) : !Number.isInteger(value)
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: hasPaise ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(value)
-}
+export { formatMoney as formatAmount } from './money'
 
 // Mirrors the backend rule: non-negative, at most two decimal places.
 export const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/

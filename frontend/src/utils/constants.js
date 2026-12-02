@@ -36,12 +36,7 @@ export const CATEGORY_COLORS = {
   Gift: '#F87171',
 }
 
-export const formatCurrency = (amount) =>
-  new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amount || 0)
+export { formatMoney as formatCurrency } from './money'
 
 export const formatDate = (date) => {
   if (!date) return ''

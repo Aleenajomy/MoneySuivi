@@ -13,13 +13,13 @@ import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   PAYMENT_METHODS,
-  ACCOUNT_TYPES,
   formatCurrency,
 } from '../utils/constants'
 import PageHeader from '../components/common/PageHeader'
 import EmptyState from '../components/common/EmptyState'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { Skeleton } from '../components/Skeleton'
+import { accountName, TRANSFER_ACCOUNTS } from '../utils/accounts'
 
 
 const accountTypeForPayment = (paymentMethod) => {
@@ -32,13 +32,20 @@ const accountTypeForPayment = (paymentMethod) => {
   return 'UPI'
 }
 
+// "Bank" in a transfer has always moved the UPI balance, so old transfers open with UPI selected.
+const transferAccount = (value, fallback) => {
+  const v = value || fallback
+  return v === 'Bank' ? 'UPI' : v
+}
+const transferTitle = (from, to) => `Transfer ${accountName(from)} to ${accountName(to)}`
+
 const defaultForm = () => ({
   title: '',
   amount: '',
   category: CATEGORIES[0],
   type: 'expense',
   accountType: 'UPI',
-  fromAccountType: 'Bank',
+  fromAccountType: 'UPI',
   toAccountType: 'Cash',
   paymentMethod: 'UPI',
   note: '',
@@ -78,16 +85,21 @@ export default function AddExpense() {
         amount: e.amount,
         category: e.category || (isTrf ? 'Transfer' : isInc ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]),
         type: e.type || 'expense',
-        accountType: e.accountType || e.paymentMethod || ACCOUNT_TYPES[0],
-        fromAccountType: e.fromAccountType || 'Bank',
-        toAccountType: e.toAccountType || 'Cash',
+        accountType: e.accountType || e.paymentMethod || 'Bank',
+        fromAccountType: transferAccount(e.fromAccountType, 'Bank'),
+        toAccountType: transferAccount(e.toAccountType, 'Cash'),
         paymentMethod: e.paymentMethod || 'Bank',
         note: e.note || '',
         expenseDate: e.expenseDate ? e.expenseDate.split('T')[0] : todayLocal(),
         recurring: Boolean(e.recurring),
         recurringType: e.recurringType || 'monthly',
       })
-      if ((isInc || isTrf) && (e.title !== e.category || e.category === 'Other')) {
+      // A transfer title the app generated is not the person's own, so it follows renamed accounts.
+      const generatedTransferTitle = isTrf && [
+        `Transfer ${e.fromAccountType} to ${e.toAccountType}`,
+        transferTitle(transferAccount(e.fromAccountType, 'Bank'), transferAccount(e.toAccountType, 'Cash')),
+      ].includes(e.title)
+      if ((isInc || isTrf) && !generatedTransferTitle && (e.title !== e.category || e.category === 'Other')) {
         setCustomizeTitle(true)
       }
       setLoadState('ready')
@@ -136,7 +148,7 @@ export default function AddExpense() {
   const handleCustomizeTitleToggle = (val) => {
     setCustomizeTitle(val)
     if (val && !form.title.trim()) {
-      setForm(prev => ({ ...prev, title: prev.type === 'transfer' ? `Transfer to ${prev.toAccountType}` : prev.category }))
+      setForm(prev => ({ ...prev, title: prev.type === 'transfer' ? `Transfer to ${accountName(prev.toAccountType)}` : prev.category }))
     }
   }
 
@@ -148,7 +160,7 @@ export default function AddExpense() {
         ? 'Transfer'
         : (prev.paymentMethod === 'Bank' || prev.paymentMethod === 'Transfer' ? 'UPI' : prev.paymentMethod || 'UPI')
       const nextAccount = type === 'transfer'
-        ? prev.fromAccountType || 'Bank'
+        ? prev.fromAccountType || 'UPI'
         : accountTypeForPayment(nextPayment)
 
       return {
@@ -160,7 +172,7 @@ export default function AddExpense() {
         title: type === 'income' && !customizeTitle && newCategory !== 'Other'
           ? newCategory
           : type === 'transfer' && !customizeTitle
-            ? `Transfer ${prev.fromAccountType} to ${prev.toAccountType}`
+            ? transferTitle(prev.fromAccountType, prev.toAccountType)
             // Leaving income/transfer, the title was generated, not typed: don't carry it over.
             : type === 'expense' && !customizeTitle && prev.type !== 'expense' ? '' : prev.title,
         recurring: type === 'expense' ? prev.recurring : false,
@@ -189,7 +201,7 @@ export default function AddExpense() {
         return toast.error('From and To accounts must be different')
       }
       if (!customizeTitle || !finalTitle) {
-        finalTitle = `Transfer ${form.fromAccountType} to ${form.toAccountType}`
+        finalTitle = transferTitle(form.fromAccountType, form.toAccountType)
       }
     } else if (form.type === 'income') {
       if (!customizeTitle && form.category !== 'Other') {
@@ -294,7 +306,7 @@ export default function AddExpense() {
                   form.type === tab.key
                     ? tab.activeClass
                     : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white'
-                }`}
+                } min-h-[44px]`}
               >
                 {tab.label}
               </button>
@@ -331,7 +343,7 @@ export default function AddExpense() {
                     value={form.fromAccountType}
                     onChange={set('fromAccountType')}
                   >
-                    {ACCOUNT_TYPES.map(acc => <option key={acc} value={acc}>{acc}</option>)}
+                    {TRANSFER_ACCOUNTS.map(acc => <option key={acc} value={acc}>{accountName(acc)}</option>)}
                   </select>
                 </div>
                 <div>
@@ -341,7 +353,7 @@ export default function AddExpense() {
                     value={form.toAccountType}
                     onChange={set('toAccountType')}
                   >
-                    {ACCOUNT_TYPES.map(acc => <option key={acc} value={acc}>{acc}</option>)}
+                    {TRANSFER_ACCOUNTS.map(acc => <option key={acc} value={acc}>{accountName(acc)}</option>)}
                   </select>
                 </div>
               </div>
@@ -378,7 +390,7 @@ export default function AddExpense() {
                 </div>
               ) : (
                 <div className="text-xs text-gray-500 dark:text-gray-450 bg-slate-50 dark:bg-dark-bg/25 px-4 py-3.5 rounded-xl border dark:border-dark-border border-light-border flex items-center justify-between transition-all animate-fadeIn">
-                  <span className="font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider text-[10px]">Title</span>
+                  <span className="font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider text-xs">Title</span>
                   <span className="font-bold dark:text-white text-slate-800">{form.category}</span>
                 </div>
               )}
@@ -408,11 +420,11 @@ export default function AddExpense() {
                 </div>
               ) : (
                 <div className="text-xs text-gray-500 dark:text-gray-450 bg-slate-50 dark:bg-dark-bg/25 px-4 py-3.5 rounded-xl border dark:border-dark-border border-light-border flex items-center justify-between transition-all animate-fadeIn">
-                  <span className="font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider text-[10px]">Transfer</span>
+                  <span className="font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider text-xs">Transfer</span>
                   <span className="font-bold dark:text-white text-slate-800 flex items-center gap-1.5">
-                    <span>{form.fromAccountType}</span>
+                    <span>{accountName(form.fromAccountType)}</span>
                     <ArrowRightLeft size={13} className="text-sky-500" />
-                    <span>{form.toAccountType}</span>
+                    <span>{accountName(form.toAccountType)}</span>
                   </span>
                 </div>
               )}
@@ -444,7 +456,7 @@ export default function AddExpense() {
                       key={cat}
                       type="button"
                       onClick={() => handleCategorySelect(cat)}
-                      className="flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all focus:outline-none group active:scale-95"
+                      className="flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all focus:outline-none group active:scale-95 min-h-[44px]"
                     >
                       <div
                         className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center mb-1.5 transition-all border ${
@@ -461,7 +473,7 @@ export default function AddExpense() {
                       >
                         <Icon size={19} />
                       </div>
-                      <span className={`text-[11px] font-semibold tracking-tight text-center leading-tight truncate w-full ${
+                      <span className={`text-xs font-semibold tracking-tight text-center leading-tight truncate w-full ${
                         isSelected ? 'dark:text-white text-slate-800 font-bold' : 'dark:text-gray-400 text-slate-500'
                       }`}>
                         {cat}
@@ -477,8 +489,8 @@ export default function AddExpense() {
           {selectedBudget && (
             <div className="card p-4 bg-slate-50/50 dark:bg-dark-bg/20 border-light-border dark:border-dark-border animate-fadeIn">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[10px] font-extrabold dark:text-gray-500 text-gray-400 uppercase tracking-widest">Category Balance</p>
-                <p className="text-[11px] font-bold dark:text-gray-300 text-slate-700">{selectedBudget.percentage}% used</p>
+                <p className="text-xs font-extrabold dark:text-gray-500 text-gray-400 uppercase tracking-widest">Category Balance</p>
+                <p className="text-xs font-bold dark:text-gray-300 text-slate-700">{selectedBudget.percentage}% used</p>
               </div>
               <div className="h-2 dark:bg-dark-border bg-slate-200 rounded-full overflow-hidden mb-2">
                 <div 
@@ -488,7 +500,7 @@ export default function AddExpense() {
                   style={{ width: `${Math.min(selectedBudget.percentage, 100)}%` }} 
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <span className="dark:text-gray-500 text-gray-500 font-semibold">
                   {formatCurrency(selectedBudget.spent)} spent
                 </span>
@@ -509,7 +521,7 @@ export default function AddExpense() {
                   value={form.paymentMethod}
                   onChange={handlePaymentChange}
                 >
-                  {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
+                  {PAYMENT_METHODS.map(m => <option key={m} value={m}>{accountName(m)}</option>)}
                 </select>
               </div>
             )}
@@ -535,7 +547,7 @@ export default function AddExpense() {
                   </span>
                   <span>
                     <span className="block text-xs font-bold dark:text-white text-slate-800 uppercase tracking-wide">Recurring Transaction</span>
-                    <span className="block text-[10px] dark:text-gray-550 text-gray-500 mt-0.5">Auto-create future charges (rent, subscriptions)</span>
+                    <span className="block text-xs dark:text-gray-550 text-gray-500 mt-0.5">Auto-create future charges (rent, subscriptions)</span>
                   </span>
                 </span>
                 <input

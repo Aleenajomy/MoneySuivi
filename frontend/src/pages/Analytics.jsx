@@ -14,6 +14,7 @@ const ACCOUNT_COLORS = {
   UPI: '#6366F1',
   Wallet: '#F59E0B',
   'Credit Card': '#EF4444',
+  'Debit Card': '#14B8A6',
 }
 
 const CustomTooltip = ({ active, payload }) => {
@@ -177,7 +178,7 @@ export default function Analytics() {
           {analytics.investmentBreakdown && Object.keys(analytics.investmentBreakdown).length > 0 && (
             <div className="mt-3 space-y-1 border-t dark:border-dark-border border-light-border pt-3">
               {Object.entries(analytics.investmentBreakdown).map(([type, val]) => (
-                <div key={type} className="flex justify-between text-[10px]">
+                <div key={type} className="flex justify-between text-xs">
                   <span className="dark:text-gray-500 text-gray-400">{type}</span>
                   <span className="font-bold dark:text-gray-300 text-slate-700 tabular-nums">{formatCurrency(val)}</span>
                 </div>
@@ -213,22 +214,22 @@ export default function Analytics() {
                   </Pie>
                 </PieChart>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <p className="text-[10px] dark:text-gray-500 text-gray-400">Total</p>
-                  <p className="text-sm font-bold dark:text-white text-slate-850">{formatCurrency(totalSpent)}</p>
+                  <p className="text-xs dark:text-gray-500 text-gray-400">Total</p>
+                  <p className="text-sm font-bold dark:text-white text-slate-800">{formatCurrency(totalSpent)}</p>
                 </div>
               </div>
 
-              <div className="flex-1 w-full space-y-2.5 max-h-[170px] overflow-y-auto pr-1">
+              <div className="flex-1 w-full min-w-0 space-y-2.5">
                 {categoryData.map((item, i) => (
                   <div key={i} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <div className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                         style={{ backgroundColor: item.color }} />
-                      <span className="text-xs dark:text-gray-300 text-slate-700 font-semibold truncate max-w-[120px]">
+                      <span className="text-sm dark:text-gray-300 text-slate-700 font-semibold truncate">
                         {item.name}
                       </span>
                     </div>
-                    <span className="text-xs font-bold dark:text-white text-slate-850">
+                    <span className="text-xs font-bold dark:text-white text-slate-800">
                       {Math.round((item.value / totalSpent) * 100)}%
                     </span>
                   </div>
@@ -242,17 +243,17 @@ export default function Analytics() {
         <div className="card p-5 animate-fadeIn flex flex-col justify-between min-h-[300px]">
           <div>
             <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-4">
-              Account Allocation
+              By account
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 my-auto">
             <div className="space-y-4">
-              <p className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider text-center">Expenses by Account</p>
+              <p className="text-xs font-extrabold text-gray-400 uppercase tracking-wider text-center">Spent from</p>
               <AccountPieChart data={expensesByAccountType} />
             </div>
             <div className="space-y-4">
-              <p className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider text-center">Income by Account</p>
+              <p className="text-xs font-extrabold text-gray-400 uppercase tracking-wider text-center">Received in</p>
               <AccountPieChart data={incomeByAccountType} />
             </div>
           </div>
@@ -299,8 +300,8 @@ export default function Analytics() {
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={chartTrendData} barSize={24} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="rgba(148,163,184,0.08)" strokeDasharray="3 3" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--tick-color)' }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--tick-color)' }} tickFormatter={formatYAxisTick} domain={trendYAxis.domain} ticks={trendYAxis.ticks} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--tick-color)' }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--tick-color)' }} tickFormatter={formatYAxisTick} domain={trendYAxis.domain} ticks={trendYAxis.ticks} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
                 <Bar dataKey="amount" fill="#0EA5E9" radius={[6, 6, 0, 0]} />
               </BarChart>
@@ -317,8 +318,8 @@ export default function Analytics() {
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={chartGrowthData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="rgba(148,163,184,0.08)" strokeDasharray="3 3" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--tick-color)' }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--tick-color)' }} tickFormatter={formatYAxisTick} domain={growthYAxis.domain} ticks={growthYAxis.ticks} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--tick-color)' }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--tick-color)' }} tickFormatter={formatYAxisTick} domain={growthYAxis.domain} ticks={growthYAxis.ticks} />
                 <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'rgba(14,165,233,0.25)' }} />
                 <Line type="linear" dataKey="amount" stroke="#22C55E" strokeWidth={3} dot={{ r: 3 }} activeDot={{ r: 5 }} />
               </LineChart>
@@ -337,7 +338,7 @@ function AccountPieChart({ data }) {
   if (data.length === 0) {
     return (
       <div className="py-10 text-center flex flex-col items-center justify-center h-[170px]">
-        <p className="text-xs text-gray-450 dark:text-gray-500">No data this month</p>
+        <p className="text-xs text-gray-500 dark:text-gray-500">Nothing for this period</p>
       </div>
     )
   }
@@ -351,21 +352,20 @@ function AccountPieChart({ data }) {
           </Pie>
         </PieChart>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <p className="text-[8px] dark:text-gray-500 text-gray-400">Total</p>
+          <p className="text-xs dark:text-gray-500 text-gray-400">Total</p>
           <p className="text-xs font-bold dark:text-white text-slate-800">{formatCurrency(total)}</p>
         </div>
       </div>
-      <div className="w-full space-y-1.5 max-h-[75px] overflow-y-auto pr-1">
+      <ul className="w-full space-y-2" aria-label="Accounts">
         {data.map(item => (
-          <div key={item.name} className="flex items-center justify-between text-[11px]">
-            <span className="flex items-center gap-1.5 dark:text-gray-300 text-slate-755 font-semibold">
-              <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-              {item.name}
-            </span>
-            <span className="font-bold dark:text-white text-slate-800">{Math.round((item.value / total) * 100)}%</span>
-          </div>
+          <li key={item.name} className="flex items-center gap-2 text-sm">
+            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} aria-hidden="true" />
+            <span className="flex-1 min-w-0 truncate dark:text-gray-300 text-slate-700 font-semibold">{item.name}</span>
+            <span className="tabular-nums dark:text-gray-400 text-slate-500">{formatCurrency(item.value)}</span>
+            <span className="w-10 text-right font-bold tabular-nums dark:text-white text-slate-800">{Math.round((item.value / total) * 100)}%</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   )
 }
