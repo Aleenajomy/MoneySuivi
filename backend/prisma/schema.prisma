@@ -312,6 +312,10 @@ model BudgetPlan {
   shoppingAmount         Decimal? @db.Decimal(14, 2)
   travelAmount           Decimal? @db.Decimal(14, 2)
   foodAmount             Decimal? @db.Decimal(14, 2)
+  // The money plan (Income -> Must-pay -> Save & invest -> Lifestyle). Set when the month's plan is
+  // started; until then the month has no lines. The nine fields above are the older plan.
+  linesSetUpAt DateTime?
+  lines       PlanLine[]
   allocations BudgetAllocation[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
@@ -343,6 +347,27 @@ model BudgetAllocation {
   @@index([investmentPlanId])
 }
 
+// One line of a month's money plan. A planning figure only: never a transaction, and nothing that
+// computes a balance reads it.
+model PlanLine {
+  id         String       @id @default(uuid())
+  planId     String
+  plan       BudgetPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  step       String // INCOME | NEEDS | SAVE | WANTS
+  kind       String? // EMI | EMERGENCY | GOAL | INVESTMENT
+  investType String? // MUTUAL_FUND | INDEX_FUND | GOLD | FD_RD | PPF_NPS | STOCKS | OTHER
+  name       String       @db.VarChar(50)
+  amount     Decimal      @db.Decimal(14, 2)
+  goalId     String?
+  goal       SavingsGoal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  sortOrder  Int          @default(0)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([planId, step, sortOrder])
+  @@index([goalId])
+}
+
 // Pins one transaction to one allocation; expenseId is unique so a transaction is never counted twice.
 model AllocationAssignment {
   id           String           @id @default(uuid())
@@ -364,11 +389,14 @@ model SavingsGoal {
   // Already saved before the goal was created; current saved = initial + contributions - withdrawals.
   initialAmount       Decimal               @default(0) @db.Decimal(14, 2)
   monthlyContribution Decimal?              @db.Decimal(14, 2)
+  // GOAL or EMERGENCY; the emergency fund is what the plan's health check measures in months.
+  kind                String                @default("GOAL")
   targetDate          DateTime?
   archived            Boolean               @default(false)
   note                String?               @db.VarChar(500)
   contributions       SavingsContribution[]
   allocations         BudgetAllocation[]
+  planLines           PlanLine[]
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
 

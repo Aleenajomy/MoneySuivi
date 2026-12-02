@@ -49,6 +49,7 @@ const serializeGoal = (goal, net, thisMonth, today) => {
   return {
     id: goal.id,
     name: goal.name,
+    kind: goal.kind,
     targetAmount: toApiAmount(status.target),
     initialAmount: toApiAmount(toPaise(goal.initialAmount)),
     monthlyContribution: goal.monthlyContribution === null ? null : toApiAmount(toPaise(goal.monthlyContribution)),
@@ -100,6 +101,7 @@ const goalData = (body) => {
   if (body.monthlyContribution !== undefined) data.monthlyContribution = body.monthlyContribution === null ? null : decimal(body.monthlyContribution);
   if (body.targetDate !== undefined) data.targetDate = body.targetDate === null ? null : calendarDay(body.targetDate);
   if (body.note !== undefined) data.note = body.note || null;
+  if (body.kind !== undefined) data.kind = body.kind;
   return data;
 };
 

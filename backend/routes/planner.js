@@ -11,6 +11,8 @@ const investments = require('../controllers/plannerInvestmentController');
 const bills = require('../controllers/plannerBillsController');
 const emi = require('../controllers/plannerEmiController');
 const salaryPlan = require('../controllers/plannerSalaryPlanController');
+const moneyPlan = require('../controllers/moneyPlanController');
+const { STEPS, KINDS_BY_STEP, INVEST_TYPES } = require('../services/moneyPlanService');
 const { SALARY_PLAN_FIELDS } = require('../utils/plannerCalculations');
 
 const YEAR = { min: 2000, max: 2100 };
@@ -76,6 +78,7 @@ const goalRules = (optional) => [
     .custom(value => /^\d+(\.\d{1,2})?$/.test(String(value).trim())).withMessage('monthlyContribution can have at most 2 decimal places'),
   strictDate('targetDate', { optional: true, nullable: true }),
   v.text('note', { max: 500 }),
+  v.oneOf('kind', ['GOAL', 'EMERGENCY']),
 ];
 
 const contributionRules = [
@@ -144,6 +147,30 @@ const salaryPlanPeriod = [
 router.use(protect);
 
 router.get('/overview', yearMonthQuery, validate, budget.getOverview);
+
+// The money plan (Income -> Must-pay -> Save & invest -> Lifestyle): planning figures only.
+const ALL_KINDS = [...new Set(Object.values(KINDS_BY_STEP).flat())];
+const lineRules = (optional) => [
+  name('name', { required: !optional }),
+  money('amount', { optional }),
+  body('kind').optional({ values: 'null' }).isString().bail().isIn(ALL_KINDS).withMessage(`kind must be one of: ${ALL_KINDS.join(', ')}`),
+  body('investType').optional({ values: 'null' }).isString().bail().isIn(INVEST_TYPES).withMessage(`investType must be one of: ${INVEST_TYPES.join(', ')}`),
+  body('goalId').optional({ values: 'null' }).isUUID().withMessage('goalId must be a goal id'),
+];
+router.get('/money-plan', yearMonthQuery, validate, moneyPlan.getPlan);
+router.post('/money-plan/setup', [
+  ...yearMonthBody,
+  body('mode').isString().bail().isIn(['quickstart', 'copy', 'blank']).withMessage('mode must be quickstart, copy or blank'),
+  money('income', { allowZero: false, when: body('mode').equals('quickstart') }),
+], validate, moneyPlan.setUpPlan);
+router.post('/money-plan/lines', [
+  ...yearMonthBody,
+  body('step').isString().bail().isIn(STEPS).withMessage(`step must be one of: ${STEPS.join(', ')}`),
+  ...lineRules(false),
+], validate, moneyPlan.addLine);
+router.put('/money-plan/lines/:id', v.uuidParam(), lineRules(true), validate, moneyPlan.updateLine);
+router.delete('/money-plan/lines/:id', v.uuidParam(), validate, moneyPlan.deleteLine);
+router.post('/money-plan/reset', yearMonthBody, validate, moneyPlan.resetPlan);
 
 // The simple monthly salary plan: planning figures only.
 router.get('/salary-plan', yearMonthQuery, validate, salaryPlan.getPlan);
