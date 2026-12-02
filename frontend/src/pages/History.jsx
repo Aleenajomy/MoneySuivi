@@ -5,7 +5,9 @@ import ExpenseCard from '../components/ExpenseCard'
 import { ExpenseCardSkeleton } from '../components/Skeleton'
 import { useExpense } from '../context/ExpenseContext'
 import api from '../services/api'
-import { CATEGORIES, formatCurrency } from '../utils/constants'
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, formatCurrency } from '../utils/constants'
+
+const FILTER_CATEGORIES = ['All', ...new Set([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES])]
 import PageHeader from '../components/common/PageHeader'
 import EmptyState from '../components/common/EmptyState'
 
@@ -44,7 +46,7 @@ export default function History() {
   const activeFilterCount = [
     filters.category && filters.category !== 'All',
     filters.type && filters.type !== 'All',
-    filters.search,
+    search.trim(),
     appliedRange.startDate || appliedRange.endDate,
   ].filter(Boolean).length
 
@@ -90,8 +92,8 @@ export default function History() {
         params,
         responseType: 'blob',
       })
-      downloadBlob(res.data, type === 'csv' ? 'transactions.csv' : 'expense-report.pdf')
-      toast.success(`${type.toUpperCase()} downloaded`)
+      downloadBlob(res.data, type === 'xlsx' ? 'transactions.xlsx' : 'expense-report.pdf')
+      toast.success(`${type === 'xlsx' ? 'Excel' : 'PDF'} downloaded`)
     } catch (err) {
       toast.error(err.message || 'Export failed')
     } finally {
@@ -152,8 +154,7 @@ export default function History() {
 
   const groupedTransactions = groupExpensesByDate(expenses)
 
-  // Reusable filters controls component
-  const FiltersForm = () => (
+  const renderFilters = () => (
     <div className="space-y-5">
       {/* Search Input */}
       <div>
@@ -209,7 +210,7 @@ export default function History() {
       <div>
         <label className="label">Categories</label>
         <div className="flex gap-2 overflow-x-auto pb-1.5 scrollbar-none">
-          {['All', ...CATEGORIES].map(cat => (
+          {FILTER_CATEGORIES.map(cat => (
             <button
               key={cat}
               type="button"
@@ -284,12 +285,12 @@ export default function History() {
           </button>
           <button
             type="button"
-            onClick={() => exportFile('csv')}
+            onClick={() => exportFile('xlsx')}
             disabled={Boolean(exporting)}
             className="w-full py-2.5 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-2 dark:bg-dark-bg bg-white dark:border-dark-border border-light-border dark:text-gray-400 text-gray-500 hover:text-emerald-500 hover:border-emerald-500/30 disabled:opacity-50"
           >
             <FileSpreadsheet size={14} />
-            {exporting === 'csv' ? 'CSV...' : 'CSV'}
+            {exporting === 'xlsx' ? 'Excel...' : 'Excel'}
           </button>
         </div>
       </div>
@@ -344,7 +345,7 @@ export default function History() {
                   <X size={15} />
                 </button>
               </div>
-              <FiltersForm />
+              {renderFilters()}
             </div>
           )}
 
@@ -416,7 +417,7 @@ export default function History() {
                 </span>
               )}
             </div>
-            <FiltersForm />
+            {renderFilters()}
           </div>
         </div>
 

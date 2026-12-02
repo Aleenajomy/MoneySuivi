@@ -212,3 +212,21 @@ test('forgot-password is rate limited per IP and per email', async () => {
     config.rateLimitEnabled = false;
   }
 });
+
+test('wrong passwords from someone else do not lock the owner out', async () => {
+  const { config } = require('../../config/env');
+  const saved = config.rateLimitEnabled;
+  config.rateLimitEnabled = true;
+  try {
+    const user = await createUser();
+    for (let i = 0; i < 12; i += 1) {
+      await request(app).post('/api/auth/login').set('X-Forwarded-For', '203.0.113.9').send({ email: user.email, password: 'wrong-password-1' });
+    }
+    const blocked = await request(app).post('/api/auth/login').set('X-Forwarded-For', '203.0.113.9').send({ email: user.email, password: 'wrong-password-1' });
+    assert.equal(blocked.status, 429);
+    const owner = await request(app).post('/api/auth/login').set('X-Forwarded-For', '198.51.100.7').send({ email: user.email, password: user.password });
+    assert.equal(owner.status, 200);
+  } finally {
+    config.rateLimitEnabled = saved;
+  }
+});

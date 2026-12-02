@@ -395,7 +395,7 @@ function HelpModal({ onClose }) {
     },
     {
       q: 'Can I edit, delete, search, or export transactions?',
-      a: 'Yes. Open History to search and filter transactions, download CSV or PDF reports for a date range, edit a transaction, or delete it.',
+      a: 'Yes. Open History to search and filter transactions, download Excel or PDF reports for a date range, edit a transaction, or delete it.',
     },
     {
       q: 'What does Analytics show?',

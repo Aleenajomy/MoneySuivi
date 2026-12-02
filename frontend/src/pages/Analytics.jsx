@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useExpense } from '../context/ExpenseContext'
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid } from 'recharts'
 import { CATEGORY_COLORS, formatCurrency } from '../utils/constants'
 import { RefreshCw, TrendingUp, Coins, Activity, Wallet } from 'lucide-react'
 import PageHeader from '../components/common/PageHeader'
 import StatCard from '../components/common/StatCard'
+import PeriodSelector, { periodLabelOf } from '../components/common/PeriodSelector'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const ACCOUNT_COLORS = {
@@ -42,10 +43,12 @@ function EmptyState({ title, subtitle }) {
 
 export default function Analytics() {
   const { analytics, loadingAnalytics, fetchAnalytics } = useExpense()
+  const [period, setPeriod] = useState('this_month')
+  const periodLabel = periodLabelOf(period)
 
   useEffect(() => {
-    fetchAnalytics()
-  }, [fetchAnalytics])
+    fetchAnalytics(period)
+  }, [fetchAnalytics, period])
 
   const categoryData = (analytics.categorySpending || []).map(item => ({
     name: item._id,
@@ -108,7 +111,8 @@ export default function Analytics() {
     return `₹${val}`
   }
 
-  if (loadingAnalytics) {
+  // Full-page spinner only on the first load; later reloads keep the page and dim it.
+  if (loadingAnalytics && !analytics.monthlyTrend) {
     return (
       <div className="page flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
@@ -125,7 +129,7 @@ export default function Analytics() {
         subtitle="Visualize your income, expenses, and balance trends"
         actions={
           <button
-            onClick={fetchAnalytics}
+            onClick={() => fetchAnalytics(period)}
             title="Refresh analytics data"
             className="icon-btn"
             aria-label="Refresh analytics data"
@@ -135,14 +139,16 @@ export default function Analytics() {
         }
       />
 
+      <PeriodSelector value={period} onChange={setPeriod} />
+
       {/* Overview Metric Cards Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fadeIn">
+      <div className={`${loadingAnalytics ? 'opacity-60' : ''} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fadeIn`}>
         <StatCard
           label="Total Income"
           amount={analytics.totalIncome || 0}
           icon={TrendingUp}
           tone="secondary"
-          subtext="All-time earnings tracked"
+          subtext={`Income · ${periodLabel}`}
         />
 
         <StatCard
@@ -150,7 +156,7 @@ export default function Analytics() {
           amount={analytics.totalExpense || 0}
           icon={Coins}
           tone="danger"
-          subtext="All-time spending tracked"
+          subtext={`Spending · ${periodLabel}`}
         />
 
         <StatCard
@@ -314,7 +320,7 @@ export default function Analytics() {
                 <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--tick-color)' }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--tick-color)' }} tickFormatter={formatYAxisTick} domain={growthYAxis.domain} ticks={growthYAxis.ticks} />
                 <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'rgba(14,165,233,0.25)' }} />
-                <Line type="monotone" dataKey="amount" stroke="#22C55E" strokeWidth={3} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                <Line type="linear" dataKey="amount" stroke="#22C55E" strokeWidth={3} dot={{ r: 3 }} activeDot={{ r: 5 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

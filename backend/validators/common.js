@@ -18,7 +18,7 @@ const amount = (field, { optional = false, min = 0.01, allowZero = false, max = 
 
 const date = (field, { optional = false } = {}) => {
   const chain = optional ? body(field).optional({ values: 'falsy' }) : body(field).exists({ values: 'falsy' }).withMessage(`${field} is required`).bail();
-  return chain.isISO8601().withMessage(`${field} must be a valid date`);
+  return chain.isString().withMessage(`${field} must be a valid date`).bail().isISO8601().withMessage(`${field} must be a valid date`);
 };
 
 const text = (field, { max, required = false } = {}) => {
@@ -32,7 +32,7 @@ const text = (field, { max, required = false } = {}) => {
 
 const oneOf = (field, values, { optional = true } = {}) => {
   const chain = optional ? body(field).optional({ values: 'null' }) : body(field);
-  return chain.isIn(values).withMessage(`${field} must be one of: ${values.join(', ')}`);
+  return chain.isString().withMessage(`${field} must be one of: ${values.join(", ")}`).bail().isIn(values).withMessage(`${field} must be one of: ${values.join(', ')}`);
 };
 
 const uuidParam = (name = 'id') => param(name).isUUID().withMessage('Invalid id');

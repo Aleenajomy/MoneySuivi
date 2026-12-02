@@ -13,13 +13,13 @@ test.describe('Dashboard & Core Navigation UI', () => {
     await expect(page.locator('text=Active').first()).toBeVisible();
 
     // Period selectors (using exact match)
-    await expect(page.getByRole('button', { name: 'This Month', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'This Year', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'All Time', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'This Month', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'This Year', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'All Time', exact: true })).toBeVisible();
 
     // Click another period and verify active style
-    await page.getByRole('button', { name: 'This Year', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'This Year', exact: true })).toHaveClass(/gradient-blue/);
+    await page.getByRole('radio', { name: 'This Year', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'This Year', exact: true })).toHaveAttribute('aria-checked', 'true');
 
     // Metric stat cards
     await expect(page.locator('text=Income').first()).toBeVisible();

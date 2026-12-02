@@ -1,3 +1,4 @@
+import { todayLocal } from '../utils/dates'
 import { useEffect, useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -82,7 +83,7 @@ function ContactModal({ initial, onSave, onClose, saving }) {
 
 // ─── Entry Form Modal ─────────────────────────────────────────────────────────
 function EntryModal({ contactName, initial, onSave, onClose, saving }) {
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayLocal()
   const [form, setForm] = useState({
     type: 'LENT', amount: '', note: '', ...initial,
     date: initial?.date ? new Date(initial.date).toISOString().split('T')[0] : today,

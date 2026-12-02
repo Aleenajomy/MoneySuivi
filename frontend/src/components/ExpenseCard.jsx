@@ -75,9 +75,10 @@ export default function ExpenseCard({ expense, showActions = false }) {
           <button
             type="button"
             onClick={handleDelete}
-            className="w-7 h-7 rounded-lg flex items-center justify-center dark:text-gray-700 text-gray-600 hover:text-danger hover:bg-danger/10 transition-colors"
+            aria-label={`Delete ${expense.title}`}
+            className="w-10 h-10 -my-1 rounded-lg flex items-center justify-center dark:text-gray-400 text-slate-500 hover:text-danger hover:bg-danger/10 transition-colors"
           >
-            <Trash2 size={14} />
+            <Trash2 size={16} />
           </button>
         )}
       </div>

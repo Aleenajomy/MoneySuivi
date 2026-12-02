@@ -1,3 +1,4 @@
+import { todayLocal } from '../utils/dates'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle, ChevronDown, ChevronUp, Pencil, Plus, Trash2, Calendar, Landmark, Coins, Landmark as LoanIcon, Info, Repeat, ChevronRight, Wallet } from 'lucide-react'
@@ -8,13 +9,16 @@ import PageHeader from '../components/common/PageHeader'
 import EmptyState from '../components/common/EmptyState'
 import Modal from '../components/common/Modal'
 
-const todayStr = new Date().toISOString().split('T')[0]
-const empty = { title: '', totalAmount: '', emiAmount: '', totalInstallments: '', startDate: todayStr, paidInstallments: '0', note: '', type: 'FIXED', nextDueDate: '', paidAmount: '0', interestRate: '' }
+const empty = () => ({ title: '', totalAmount: '', emiAmount: '', totalInstallments: '', startDate: todayLocal(), paidInstallments: '0', note: '', type: 'FIXED', nextDueDate: '', paidAmount: '0', interestRate: '' })
 
+// Same rule as the server: Jan 31 + 1 month is Feb 28/29, never Mar 3.
 const getNextDue = (startDate, paidInstallments) => {
   const d = new Date(startDate)
-  d.setMonth(d.getMonth() + Number(paidInstallments) + 1)
-  return d
+  const target = d.getUTCMonth() + Number(paidInstallments) + 1
+  const year = d.getUTCFullYear() + Math.floor(target / 12)
+  const month = ((target % 12) + 12) % 12
+  const day = Math.min(d.getUTCDate(), new Date(Date.UTC(year, month + 1, 0)).getUTCDate())
+  return new Date(Date.UTC(year, month, day))
 }
 
 export default function EMITracker() {
@@ -37,7 +41,7 @@ export default function EMITracker() {
 
   const openAdd = () => {
     setEditId(null)
-    setForm(empty)
+    setForm(empty())
     setTrackInterest(false)
     setShowModal(true)
   }
@@ -55,7 +59,8 @@ export default function EMITracker() {
       type: emi.type || 'FIXED',
       nextDueDate: emi.nextDueDate ? emi.nextDueDate.slice(0, 10) : '',
       paidAmount: String(emi.paidAmount || '0'),
-      interestRate: emi.interestRate ? String(emi.interestRate) : ''
+      interestRate: emi.interestRate ? String(emi.interestRate) : '',
+      updatedAt: emi.updatedAt,
     })
     setTrackInterest(!!emi.interestRate)
     setShowModal(true)
@@ -64,7 +69,7 @@ export default function EMITracker() {
   const closeModal = () => {
     setShowModal(false)
     setEditId(null)
-    setForm(empty)
+    setForm(empty())
     setTrackInterest(false)
     setSaving(false)
   }
@@ -89,7 +94,7 @@ export default function EMITracker() {
         payload.totalInstallments = Number(form.totalInstallments)
         payload.paidInstallments = Number(form.paidInstallments) || 0
       }
-      if (editId) await updateEMI(editId, payload)
+      if (editId) await updateEMI(editId, { ...payload, updatedAt: form.updatedAt })
       else await addEMI(payload)
       closeModal()
     } catch { }
@@ -110,7 +115,7 @@ export default function EMITracker() {
 
   // Earliest active next due date
   const nextDueDate = activeLoans
-    .map(e => e.type === 'FIXED' ? getNextDue(e.startDate, e.paidInstallments) : (e.nextDueDate ? new Date(e.nextDueDate) : null))
+    .map(e => e.nextDueDate ? new Date(e.nextDueDate) : e.type === 'FIXED' ? getNextDue(e.startDate, e.paidInstallments) : null)
     .filter(Boolean)
     .sort((a, b) => a - b)[0]
 
@@ -466,9 +471,7 @@ function EMICard({ emi, onPay, onDelete, onEdit, onDeletePayment }) {
   const emptyCount = 10 - blockCount
   const progressBlocks = '█'.repeat(blockCount) + '░'.repeat(emptyCount)
 
-  const nextDue = isFixed
-    ? getNextDue(emi.startDate, paid)
-    : emi.nextDueDate ? new Date(emi.nextDueDate) : null
+  const nextDue = emi.nextDueDate ? new Date(emi.nextDueDate) : isFixed ? getNextDue(emi.startDate, paid) : null
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -478,7 +481,7 @@ function EMICard({ emi, onPay, onDelete, onEdit, onDeletePayment }) {
   const [payMode, setPayMode] = useState(false)
   const [payAmount, setPayAmount] = useState('')
   const [payNote, setPayNote] = useState('')
-  const [payDate, setPayDate] = useState(todayStr)
+  const [payDate, setPayDate] = useState(todayLocal)
   const [savingPayment, setSavingPayment] = useState(false)
   const [confirmPay, setConfirmPay] = useState(false)
   const [confirmDeleteLoan, setConfirmDeleteLoan] = useState(false)

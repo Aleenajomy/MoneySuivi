@@ -236,7 +236,7 @@ const getAnalytics = async (req, res) => {
         FROM "Expense" WHERE "userId" = ${req.user.id} AND type IN ('income', 'expense') AND "expenseDate" >= ${sixMonthsAgo}
         GROUP BY year, month ORDER BY year ASC, month ASC`,
       prisma.expense.findMany({ where: { userId: req.user.id, recurring: true, nextRunDate: { gte: now, lte: next30Days } }, orderBy: { nextRunDate: 'asc' }, take: 5 }),
-      prisma.expense.groupBy({ by: ['accountType', 'type'], where: { userId: req.user.id, type: { in: ['expense', 'income'] } }, _sum: { amount: true } }),
+      prisma.expense.groupBy({ by: ['accountType', 'type'], where: { userId: req.user.id, type: { in: ['expense', 'income'] }, expenseDate: { gte: startOfMonth, lte: endOfMonth } }, _sum: { amount: true } }),
       prisma.expense.groupBy({ by: ['type'], where: { userId: req.user.id, category: 'Investment' }, _sum: { amount: true } }),
       prisma.expense.groupBy({ by: ['category', 'type'], where: { userId: req.user.id, type: { in: ['expense', 'income'] } }, _sum: { amount: true } }),
       getAccountBalances(req.user.id),

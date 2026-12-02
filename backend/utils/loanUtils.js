@@ -1,3 +1,5 @@
+const { addMonthsClamped } = require('./recurrence');
+
 const getLoanDetails = (emi) => {
   const isFixed = emi.type !== 'FLEXIBLE';
   const hasInterest = emi.interestRate !== null && emi.interestRate !== undefined && emi.interestRate !== '';
@@ -90,8 +92,7 @@ const getLoanDetails = (emi) => {
     
     let monthIndex = 1;
     while (true) {
-      const annDate = new Date(emi.startDate);
-      annDate.setUTCMonth(annDate.getUTCMonth() + monthIndex);
+      const annDate = addMonthsClamped(emi.startDate, monthIndex);
       if (annDate > maxDate) break;
       
       events.push({

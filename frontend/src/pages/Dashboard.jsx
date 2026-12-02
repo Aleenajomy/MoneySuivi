@@ -1,3 +1,5 @@
+import { todayLocal } from '../utils/dates'
+import PeriodSelector, { periodLabelOf } from '../components/common/PeriodSelector'
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, CreditCard, TrendingUp, WalletCards, Clock, X, TrendingDown, Sparkles, Plus, Repeat } from 'lucide-react'
@@ -61,7 +63,7 @@ export default function Dashboard() {
   // Daily spending alert — show once per calendar day, using only today's expenses
   useEffect(() => {
     if (loading || !Array.isArray(expenses) || expenses.length === 0) return
-    const today = new Date().toISOString().slice(0, 10)
+    const today = todayLocal()
     const lastShown = localStorage.getItem('dailyAlertShownDate')
     if (lastShown === today) return
 
@@ -96,14 +98,7 @@ export default function Dashboard() {
 
   const { cash: cashAmount, upi: upiAmount, creditCard: creditCardAmount, debitCard: debitCardAmount, netBanking: netBankingAmount, total: displayBalance } = getDisplayBalances(analytics)
 
-  const PERIODS = [
-    { key: 'this_month', label: 'This Month' },
-    { key: 'last_month', label: 'Last Month' },
-    { key: 'this_year',  label: 'This Year'  },
-    { key: 'all_time',   label: 'All Time'   },
-  ]
-
-  const periodLabel = PERIODS.find(p => p.key === period)?.label || 'This Month'
+  const periodLabel = periodLabelOf(period)
   const savingsRate = totalIncome > 0 ? Math.max(0, Math.round(((totalIncome - totalExpense) / totalIncome) * 100)) : 0
 
   return (
@@ -169,22 +164,7 @@ export default function Dashboard() {
           </motion.div>
 
           {/* Period Toggle */}
-          <div className="flex gap-1 p-1 rounded-2xl dark:bg-dark-card bg-slate-100 border dark:border-dark-border border-light-border">
-            {PERIODS.map(p => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => setPeriod(p.key)}
-                className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  period === p.key
-                    ? 'gradient-blue text-white shadow-sm'
-                    : 'dark:text-gray-400 text-gray-500 hover:dark:text-gray-200 hover:text-gray-700'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <PeriodSelector value={period} onChange={setPeriod} />
 
           {/* Metric Grid: 2x2 grid representing core metrics */}
           <div className="grid grid-cols-2 gap-4">

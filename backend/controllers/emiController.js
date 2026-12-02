@@ -180,6 +180,8 @@ const updateEMI = async (req, res) => {
   try {
     const existing = await prisma.eMI.findFirst({ where: { id: req.params.id, userId: req.user.id } });
     if (!existing) return res.status(404).json({ success: false, message: 'EMI not found' });
+    // The form sends the version it was opened on, so a Pay made meanwhile is never overwritten.
+    if (req.body.updatedAt && new Date(req.body.updatedAt).getTime() !== existing.updatedAt.getTime()) throw CONCURRENT_CHANGE;
 
     const { title, totalAmount, emiAmount, totalInstallments, startDate, note, type, nextDueDate, paidAmount, interestRate } = req.body;
     const resolvedType = type || existing.type;
@@ -205,48 +207,49 @@ const updateEMI = async (req, res) => {
       const details = getLoanDetails(tempEmi);
       const active = details.remainingBalance > 0;
       
-      emi = await prisma.eMI.update({
-        where: { id: existing.id },
-        data: {
-          title,
-          note: note || null,
-          totalAmount: total,
-          emiAmount: emiAmount ? roundMoney(emiAmount) : null,
-          totalInstallments: totalInstallments ? Number(totalInstallments) : null,
-          paidAmount: paid,
-          startDate: start,
-          nextDueDate: nextDueDate ? new Date(nextDueDate) : null,
-          active,
-          type: resolvedType,
-          interestRate: parsedInterestRate,
-        },
-      });
+      emi = await prisma.$transaction((tx) => claimEmi(tx, existing, {
+        title,
+        note: note || null,
+        totalAmount: total,
+        emiAmount: emiAmount ? roundMoney(emiAmount) : null,
+        totalInstallments: totalInstallments ? Number(totalInstallments) : null,
+        paidAmount: paid,
+        startDate: start,
+        nextDueDate: nextDueDate ? new Date(nextDueDate) : null,
+        active,
+        type: resolvedType,
+        interestRate: parsedInterestRate,
+      }));
     } else {
       const total = Number(totalInstallments);
       const paidInstallments = req.body.paidInstallments;
-      const paid = paidInstallments !== undefined && paidInstallments !== '' 
-        ? Math.min(Number(paidInstallments), total) 
+      const paid = paidInstallments !== undefined && paidInstallments !== null && paidInstallments !== ''
+        ? Math.min(Number(paidInstallments), total)
         : existing.paidInstallments;
+      const payments = await prisma.eMIPayment.findMany({ where: { emiId: existing.id }, select: { amount: true } });
+      if (paid < payments.length) {
+        throw new HttpError(422, `${payments.length} payments are recorded for this loan. Delete payments to lower the paid installments.`, 'PAID_BELOW_RECORDED');
+      }
       const emiAmt = roundMoney(emiAmount);
       const active = paid < total;
-      
-      emi = await prisma.eMI.update({
-        where: { id: existing.id },
-        data: {
-          title,
-          note: note || null,
-          totalAmount: roundMoney(totalAmount),
-          emiAmount: emiAmt,
-          totalInstallments: total,
-          paidInstallments: paid,
-          paidAmount: roundMoney(paid * emiAmt),
-          startDate: start,
-          active,
-          nextDueDate: calcNextDue(start, paid),
-          type: resolvedType,
-          interestRate: parsedInterestRate,
-        },
-      });
+      // Recorded payments keep their real amounts; only installments paid before tracking
+      // started are valued at the (possibly new) EMI amount.
+      const recorded = payments.reduce((sum, p) => sum + p.amount, 0);
+
+      emi = await prisma.$transaction((tx) => claimEmi(tx, existing, {
+        title,
+        note: note || null,
+        totalAmount: roundMoney(totalAmount),
+        emiAmount: emiAmt,
+        totalInstallments: total,
+        paidInstallments: paid,
+        paidAmount: roundMoney(recorded + (paid - payments.length) * emiAmt),
+        startDate: start,
+        active,
+        nextDueDate: calcNextDue(start, paid),
+        type: resolvedType,
+        interestRate: parsedInterestRate,
+      }));
     }
     res.json({ success: true, emi });
   } catch (e) {

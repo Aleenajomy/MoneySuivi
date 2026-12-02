@@ -10,10 +10,15 @@ const VARIANTS = {
 
 export default function ConfirmDialog({ open, title, message, confirmText = 'Confirm', cancelText = 'Cancel', variant = 'delete', onConfirm, onCancel, children }) {
   useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden'
-    else document.body.style.overflow = ''
-    return () => { document.body.style.overflow = '' }
-  }, [open])
+    if (!open) return undefined
+    document.body.style.overflow = 'hidden'
+    const onKey = (e) => { if (e.key === 'Escape') onCancel?.() }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open, onCancel])
 
   if (!open) return null
 
@@ -23,7 +28,9 @@ export default function ConfirmDialog({ open, title, message, confirmText = 'Con
   return (
     <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-      onClick={onCancel}>
+      role="dialog" aria-modal="true" aria-label={title}
+      // The dialog is often rendered inside a clickable row; clicks must not reach it.
+      onClick={e => { e.stopPropagation(); onCancel?.() }}>
       <div
         className="w-full max-w-sm rounded-3xl dark:bg-dark-card bg-white border dark:border-dark-border border-light-border shadow-2xl p-6 animate-slideUp"
         onClick={e => e.stopPropagation()}>

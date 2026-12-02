@@ -2,6 +2,7 @@ const prisma = require('../lib/prisma');
 const { handleError } = require('../utils/http');
 const { roundMoney, sumMoney } = require('../utils/money');
 const PDFDocument = require('pdfkit');
+const ExcelJS = require('exceljs');
 
 const buildDateFilter = (startDate, endDate) => {
   if (!startDate && !endDate) return undefined;
@@ -27,14 +28,6 @@ const getExportData = async (userId, query = {}) => {
   if (category && category !== 'All') where.category = category;
   if (search) where.title = { contains: search, mode: 'insensitive' };
   return prisma.expense.findMany({ where, orderBy: { expenseDate: 'desc' } });
-};
-
-// Spreadsheet apps execute cells starting with these characters as formulas, so user-supplied
-// text such as "=HYPERLINK(...)" is prefixed with a quote to keep it inert.
-const csvCell = (value) => {
-  let text = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
 };
 
 const formatDate = (date) => new Date(date).toLocaleDateString('en-IN');
@@ -127,30 +120,41 @@ const exportPDF = async (req, res) => {
   }
 };
 
-const exportCSV = async (req, res) => {
+// Excel, never CSV (owner rule). ExcelJS writes text cells as text, so a title starting with "="
+// can never become a formula.
+const exportExcel = async (req, res) => {
   try {
-    if (!req.user || !req.user.id) {
-      return res.status(401).json({ success: false, message: 'Unauthorized: User is not authenticated' });
-    }
     const expenses = await getExportData(req.user.id, req.query);
-    const headers = ['Date', 'Title', 'Category', 'Type', 'Account/Payment', 'Amount', 'Note'];
-    const rows = expenses.map(e => [
-      e.expenseDate ? e.expenseDate.toISOString().slice(0, 10) : '',
-      csvCell(e.title),
-      csvCell(e.category),
-      e.type,
-      csvCell(e.accountType || e.paymentMethod),
-      roundMoney(e.amount),
-      csvCell(e.note),
-    ]);
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Transactions');
+    sheet.columns = [
+      { header: 'Date', key: 'date', width: 12, style: { numFmt: 'yyyy-mm-dd' } },
+      { header: 'Title', key: 'title', width: 32 },
+      { header: 'Category', key: 'category', width: 16 },
+      { header: 'Type', key: 'type', width: 10 },
+      { header: 'Account/Payment', key: 'account', width: 18 },
+      { header: 'Amount', key: 'amount', width: 14, style: { numFmt: '#,##0.00' } },
+      { header: 'Note', key: 'note', width: 40 },
+    ];
+    sheet.getRow(1).font = { bold: true };
+    sheet.views = [{ state: 'frozen', ySplit: 1 }];
+    expenses.forEach(e => sheet.addRow({
+      date: e.expenseDate || null,
+      title: e.title || '',
+      category: e.category || '',
+      type: e.type,
+      account: e.accountType || e.paymentMethod || '',
+      amount: roundMoney(e.amount),
+      note: e.note || '',
+    }));
 
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="transactions-${Date.now()}.csv"`);
-    res.send(csvContent);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="transactions-${Date.now()}.xlsx"`);
+    await workbook.xlsx.write(res);
+    res.end();
   } catch (error) {
-    handleError(res, error, 'export.exportCSV');
+    handleError(res, error, 'export.exportExcel');
   }
 };
 
-module.exports = { exportPDF, exportCSV };
+module.exports = { exportPDF, exportExcel };

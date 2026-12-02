@@ -90,7 +90,7 @@ test('partial asset update keeps the existing value', async () => {
 });
 
 test('protected routes reject requests without a token', async () => {
-  for (const path of ['/api/expenses', '/api/budgets', '/api/emis', '/api/networth/summary', '/api/ledger/contacts', '/api/export/csv']) {
+  for (const path of ['/api/expenses', '/api/budgets', '/api/emis', '/api/networth/summary', '/api/ledger/contacts', '/api/export/xlsx']) {
     assert.equal((await request(app).get(path)).status, 401, path);
   }
 });

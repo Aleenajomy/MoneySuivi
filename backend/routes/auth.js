@@ -34,10 +34,10 @@ const resetPasswordRules = [
 ];
 
 router.post('/register', limits.registerLimiter, registerRules, validate, register);
-router.post('/login', limits.loginLimiter, loginRules, validate, limits.loginAccountLimiter, login);
+router.post('/login', limits.loginLimiter, loginRules, validate, limits.loginAccountLimiter, limits.loginEmailLimiter, login);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, profileRules, validate, updateProfile);
-router.post('/forgot-password', limits.forgotPasswordLimiter, [v.email()], validate, limits.forgotPasswordAccountLimiter, forgotPassword);
+router.post('/forgot-password', limits.forgotPasswordLimiter, [v.email()], validate, limits.forgotPasswordAccountLimiter, limits.forgotPasswordEmailLimiter, forgotPassword);
 router.post('/reset-password', limits.resetPasswordLimiter, resetPasswordRules, validate, resetPassword);
 router.delete('/reset', protect, [body('password').isString().notEmpty().withMessage('Password is required to reset data')], validate, resetAllData);
 

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../services/api'
 import { useNotification } from './NotificationContext'
@@ -15,14 +15,23 @@ export function ExpenseProvider({ children }) {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1 })
   const [filters, setFilters] = useState({ category: 'All', type: 'All', search: '' })
 
+  // The list's current filters, so a refresh after add/edit/delete shows the same filtered list,
+  // and a sequence number so a slow older response never replaces a newer one.
+  const lastQuery = useRef({})
+  const requestSeq = useRef(0)
+
   const fetchExpenses = useCallback(async (params = {}, append = false) => {
     if (!localStorage.getItem('token')) return
+    const seq = ++requestSeq.current
     setLoading(true)
     try {
       const query = { ...params }
       if (query.category === 'All') delete query.category
       if (query.type === 'All') delete query.type
+      const { page, ...rest } = query
+      lastQuery.current = rest
       const res = await api.get('/expenses', { params: query })
+      if (seq !== requestSeq.current) return
       const data = res.data
       const sorted = (data.expenses || []).sort((a, b) => new Date(b.expenseDate) - new Date(a.expenseDate))
       setExpenses(prev => append ? [...prev, ...sorted] : sorted)
@@ -34,12 +43,17 @@ export function ExpenseProvider({ children }) {
         })
       }
     } finally {
-      setLoading(false)
+      if (seq === requestSeq.current) setLoading(false)
     }
   }, [])
 
-  const fetchAnalytics = useCallback(async (period = 'this_month') => {
+  const refreshList = () => fetchExpenses({ ...lastQuery.current, page: 1 })
+
+  const lastPeriod = useRef('this_month')
+
+  const fetchAnalytics = useCallback(async (period = lastPeriod.current) => {
     if (!localStorage.getItem('token')) return
+    lastPeriod.current = period
     setLoadingAnalytics(true)
     try {
       const res = await api.get('/expenses/analytics', { params: { period } })
@@ -61,7 +75,7 @@ export function ExpenseProvider({ children }) {
       notificationContext?.fetchNotifications?.()
     }
     await Promise.all([
-      fetchExpenses({ page: 1 }),
+      refreshList(),
       fetchAnalytics(),
     ])
   }
@@ -70,17 +84,17 @@ export function ExpenseProvider({ children }) {
     await api.put(`/expenses/${id}`, data)
     toast.success('Transaction updated')
     await Promise.all([
-      fetchExpenses({ page: 1 }),
+      refreshList(),
       fetchAnalytics(),
     ])
   }
 
   const deleteExpense = async (id) => {
     await api.delete(`/expenses/${id}`)
-    setExpenses(prev => prev.filter(e => e._id !== id))
+    setExpenses(prev => prev.filter(e => (e.id ?? e._id) !== id))
     toast.success('Transaction deleted')
     await Promise.all([
-      fetchExpenses({ page: 1 }),
+      refreshList(),
       fetchAnalytics(),
     ])
   }

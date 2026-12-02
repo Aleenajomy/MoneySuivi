@@ -257,12 +257,20 @@ test('reset-all is atomic: a failure part-way leaves all data in place', async (
   assert.equal(await prisma.asset.count({ where: { userId: user.id } }), 1);
 });
 
-test('CSV export neutralises spreadsheet formulas', async () => {
+test('Excel export keeps formula-like titles as plain text and the old CSV route is gone', async () => {
   const user = await createUser();
   await tx(user, { title: '=HYPERLINK("http://evil.example","x")', amount: 10, type: 'expense', accountType: 'Cash', paymentMethod: 'Cash' });
-  const res = await request(app).get('/api/export/csv').set(auth(user));
+  const res = await request(app).get('/api/export/xlsx').set(auth(user)).buffer(true)
+    .parse((r, cb) => { const chunks = []; r.on('data', c => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
   assert.equal(res.status, 200);
-  assert.ok(res.text.includes(`"'=HYPERLINK`));
+  assert.match(res.headers['content-type'], /spreadsheetml/);
+  const ExcelJS = require('exceljs');
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(res.body);
+  const cell = workbook.getWorksheet('Transactions').getRow(2).getCell(2);
+  assert.equal(cell.type, ExcelJS.ValueType.String);
+  assert.equal(cell.value, '=HYPERLINK("http://evil.example","x")');
+  assert.equal((await request(app).get('/api/export/csv').set(auth(user))).status, 404);
 });
 
 test('support tickets escape HTML and are rejected when no recipient is configured', async () => {
