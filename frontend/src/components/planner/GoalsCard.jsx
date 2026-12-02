@@ -6,50 +6,94 @@ import { amountError, formatAmount } from '../../utils/planner'
 
 const dateLabel = (iso) => new Date(iso).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-function GoalForm({ goal, onSave, onDelete, onClose }) {
+const toPaise = (v) => Math.round(Number(v || 0) * 100)
+const fromPaise = (p) => (p / 100).toFixed(2).replace(/\.00$/, '')
+
+/**
+ * Every part of a goal in one place: name, target, date, what this month's plan puts in, and the
+ * amount saved so far. Changing "saved so far" records the difference as an entry, so the goal's
+ * history stays complete; nothing here touches an account balance.
+ */
+function GoalForm({ goal, plannedLines, onSave, onDelete, onAdjustSaved, onSetMonthly, onClose }) {
+  const planned = plannedLines.reduce((t, l) => t + toPaise(l.amount), 0)
+  const startSaved = goal ? String(goal.savedAmount) : ''
+  const startMonthly = goal ? fromPaise(planned) : ''
   const [name, setName] = useState(goal?.name || '')
   const [target, setTarget] = useState(goal ? String(goal.targetAmount) : '')
   const [date, setDate] = useState(goal?.targetDate ? goal.targetDate.slice(0, 10) : '')
+  const [monthly, setMonthly] = useState(startMonthly)
+  const [saved, setSaved] = useState(startSaved)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Several plan lines for one goal can't be set from a single number; those stay in step 3.
+  const monthlyEditable = plannedLines.length <= 1
 
   const submit = async (e) => {
     e.preventDefault()
+    const optional = (v, label) => (String(v).trim() === '' ? '' : amountError(v, { label }))
     const next = {
       name: name.trim() ? '' : 'Give the goal a name',
       target: amountError(target, { label: 'Target' }) || (Number(target) <= 0 ? 'Target must be more than ₹0' : ''),
+      monthly: monthlyEditable ? optional(monthly, 'Monthly amount') : '',
+      saved: optional(saved, 'Saved so far'),
     }
     setErrors(next)
     if (Object.values(next).some(Boolean)) return
     setBusy(true)
     try {
-      await onSave({ ...(goal && { id: goal.id }), name: name.trim(), targetAmount: target.trim(), targetDate: date || null })
+      const result = await onSave({ ...(goal && { id: goal.id }), name: name.trim(), targetAmount: target.trim(), targetDate: date || null })
+      const id = goal?.id || result?.id
+      const delta = toPaise(saved) - toPaise(startSaved)
+      if (id && delta !== 0) await onAdjustSaved(id, fromPaise(Math.abs(delta)), delta > 0 ? 'CONTRIBUTION' : 'WITHDRAWAL')
+      if (id && monthlyEditable && toPaise(monthly) !== planned) {
+        await onSetMonthly({ id, name: name.trim(), kind: goal?.kind || 'GOAL' }, fromPaise(toPaise(monthly)), plannedLines[0])
+      }
       onClose()
     } catch {
       setBusy(false)
     }
   }
 
+  const field = (id, label, value, set, error, extra = {}) => (
+    <div>
+      <label htmlFor={id} className="label">{label}</label>
+      <input id={id} className="input tabular-nums" type="number" inputMode="decimal" min="0" step="0.01" value={value}
+        onChange={e => set(e.target.value)} aria-invalid={error ? true : undefined} {...extra} />
+      {error && <p role="alert" className="text-xs text-red-500 mt-1">{error}</p>}
+    </div>
+  )
+
   return (
     <Modal onClose={onClose} title={goal ? 'Edit goal' : 'New goal'} subtitle="A phone, a trip, a down payment: anything you’re saving towards.">
       <form onSubmit={submit} className="space-y-4" noValidate>
         <div>
           <label htmlFor="goal-name" className="label">Name</label>
-          <input id="goal-name" className="input" maxLength={50} value={name} onChange={e => setName(e.target.value)} autoFocus />
+          <input id="goal-name" className="input" maxLength={50} value={name} onChange={e => setName(e.target.value)} autoFocus={!goal} />
           {errors.name && <p role="alert" className="text-xs text-red-500 mt-1">{errors.name}</p>}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="goal-target-amount" className="label">Target</label>
-            <input id="goal-target-amount" className="input tabular-nums" type="number" inputMode="decimal" min="0" step="0.01" value={target} onChange={e => setTarget(e.target.value)} />
-            {errors.target && <p role="alert" className="text-xs text-red-500 mt-1">{errors.target}</p>}
-          </div>
+          {field('goal-target-amount', 'Target', target, setTarget, errors.target)}
           <div>
             <label htmlFor="goal-by" className="label">By (optional)</label>
             <input id="goal-by" className="input" type="date" value={date} onChange={e => setDate(e.target.value)} />
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          {field('goal-saved', 'Saved so far', saved, setSaved, errors.saved, { placeholder: '0' })}
+          {monthlyEditable
+            ? field('goal-monthly', 'Put in each month', monthly, setMonthly, errors.monthly, { placeholder: '0' })
+            : (
+              <div>
+                <p className="label">Put in each month</p>
+                <p className="text-sm font-semibold tabular-nums dark:text-white text-slate-800 py-2.5">{formatAmount(fromPaise(planned))}</p>
+                <p className="text-xs dark:text-gray-400 text-slate-500">From {plannedLines.length} lines in step 3; change them there.</p>
+              </div>
+            )}
+        </div>
+        <p className="text-xs dark:text-gray-400 text-slate-500">
+          “Put in each month” is this month’s plan line for the goal. A new “saved so far” is recorded as an entry for the difference. Your account balances don’t change.
+        </p>
         <button type="submit" className="btn-primary w-full min-h-[48px]" disabled={busy}>{busy ? 'Saving…' : 'Save goal'}</button>
         {goal && goal.kind !== 'EMERGENCY' && (
           <button type="button" onClick={() => setConfirmDelete(true)} className="w-full min-h-[44px] rounded-xl text-sm font-bold text-red-500 hover:bg-red-500/10">
@@ -109,7 +153,7 @@ function SavedForm({ goal, onSave, onClose }) {
 }
 
 /** Savings goals and the emergency fund, with what each needs per month to arrive on time. */
-export default function GoalsCard({ goals, plannedFor, onSaveGoal, onDeleteGoal, onAddSaved }) {
+export default function GoalsCard({ goals, plannedFor, linesFor, onSaveGoal, onDeleteGoal, onAddSaved, onSetMonthly }) {
   const [editing, setEditing] = useState(null) // goal, or {} for a new one
   const [adding, setAdding] = useState(null)
 
@@ -146,8 +190,8 @@ export default function GoalsCard({ goals, plannedFor, onSaveGoal, onDeleteGoal,
                   </p>
                 </div>
                 <button type="button" onClick={() => setEditing(goal)} aria-label={`Edit ${goal.name}`}
-                  className="w-11 h-11 -mt-1 -mr-1 rounded-xl flex items-center justify-center dark:text-gray-400 text-slate-500 hover:text-sky-500 hover:bg-sky-500/10">
-                  <Pencil size={15} />
+                  className="min-h-[44px] -mt-2 -mr-2 px-3 rounded-xl flex items-center gap-1.5 text-sm font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 flex-shrink-0">
+                  <Pencil size={15} aria-hidden="true" /> Edit
                 </button>
               </div>
               <div className="mt-2.5 h-2 rounded-full dark:bg-dark-border bg-slate-100 overflow-hidden" role="progressbar"
@@ -176,7 +220,11 @@ export default function GoalsCard({ goals, plannedFor, onSaveGoal, onDeleteGoal,
         })}
       </ul>
 
-      {editing && <GoalForm goal={editing.id ? editing : null} onSave={onSaveGoal} onDelete={onDeleteGoal} onClose={() => setEditing(null)} />}
+      {editing && (
+        <GoalForm goal={editing.id ? editing : null} plannedLines={editing.id ? linesFor(editing.id) : []}
+          onSave={onSaveGoal} onDelete={onDeleteGoal} onAdjustSaved={onAddSaved} onSetMonthly={onSetMonthly}
+          onClose={() => setEditing(null)} />
+      )}
       {adding && <SavedForm goal={adding} onSave={onAddSaved} onClose={() => setAdding(null)} />}
     </section>
   )

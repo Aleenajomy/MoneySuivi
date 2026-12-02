@@ -204,6 +204,60 @@ test.describe('Salary Planner', () => {
     noMoneyTouched(mock);
   });
 
+  test('a goal can be fully edited: saved so far and the monthly amount included', async ({ page }) => {
+    const mock = await setupPlannerMock(page);
+    await page.goto('/#/planner');
+    await quickStart(page, 50000);
+
+    const goal = page.getByTestId('goal').filter({ hasText: 'Emergency fund' });
+    await goal.getByRole('button', { name: 'Edit Emergency fund' }).click();
+    await expect(page.getByLabel('Put in each month')).toHaveValue('5000');
+    await page.getByLabel('Saved so far').fill('12000');
+    await page.getByLabel('Put in each month').fill('6000');
+    await page.getByRole('button', { name: 'Save goal' }).click();
+
+    await expect(goal).toContainText('₹12,000 of');
+    await expect(field(page.getByTestId('step-SAVE'), 'Emergency fund')).toHaveValue('6000');
+    await expect(page.getByTestId('total-SAVE')).toHaveText('₹11,000');
+    const contributions = () => mock.requests.filter(r => /contributions$/.test(r.path)).map(r => r.body);
+    expect(contributions()).toEqual([expect.objectContaining({ type: 'CONTRIBUTION', amount: '12000' })]);
+
+    // Lowering "saved so far" records a withdrawal for the difference, never a negative entry.
+    await goal.getByRole('button', { name: 'Edit Emergency fund' }).click();
+    await page.getByLabel('Saved so far').fill('10000.50');
+    await page.getByRole('button', { name: 'Save goal' }).click();
+    await expect(goal).toContainText('₹10,000.50 of');
+    expect(contributions()[1]).toMatchObject({ type: 'WITHDRAWAL', amount: '1999.50' });
+
+    // Bad input keeps the form open and saves nothing.
+    await goal.getByRole('button', { name: 'Edit Emergency fund' }).click();
+    await page.getByLabel('Put in each month').fill('12.345');
+    await page.getByRole('button', { name: 'Save goal' }).click();
+    await expect(page.getByRole('alert')).toContainText('Monthly amount');
+    expect(contributions()).toHaveLength(2);
+    noMoneyTouched(mock);
+  });
+
+  test('a new goal can start with an amount saved and a monthly amount, which adds its plan line', async ({ page }) => {
+    const mock = await setupPlannerMock(page);
+    await page.goto('/#/planner');
+    await quickStart(page, 50000);
+
+    await page.getByRole('button', { name: 'New goal' }).click();
+    await page.getByLabel('Name').fill('New bike');
+    await page.getByLabel('Target').fill('80000');
+    await page.getByLabel('Saved so far').fill('3000');
+    await page.getByLabel('Put in each month').fill('1500');
+    await page.getByRole('button', { name: 'Save goal' }).click();
+
+    const goal = page.getByTestId('goal').filter({ hasText: 'New bike' });
+    await expect(goal).toContainText('₹3,000 of ₹80,000');
+    await expect(field(page.getByTestId('step-SAVE'), 'New bike')).toHaveValue('1500');
+    const line = mock.requests.find(r => r.path === '/money-plan/lines' && r.body.name === 'New bike').body;
+    expect(line).toMatchObject({ kind: 'GOAL', amount: '1500', goalId: mock.goals.find(g => g.name === 'New bike').id });
+    noMoneyTouched(mock);
+  });
+
   test('starting the month again clears lines but keeps goals', async ({ page }) => {
     const mock = await setupPlannerMock(page);
     await page.goto('/#/planner');
