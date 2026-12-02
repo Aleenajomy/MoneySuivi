@@ -36,7 +36,14 @@ function Plan() {
     : addLine('NEEDS', { name: 'EMI', kind: 'EMI', amount: String(Math.max(Number(emiTrackerTotal) - emiPlanned, 0)) })
   ).catch(() => {})
 
-  const plannedFor = (goalId) => lines.SAVE.filter(l => l.goalId === goalId).reduce((t, l) => t + Number(l.amount), 0)
+  const linesFor = (goalId) => lines.SAVE.filter(l => l.goalId === goalId)
+  const plannedFor = (goalId) => linesFor(goalId).reduce((t, l) => t + Number(l.amount), 0)
+  // A goal's monthly amount is its plan line in step 3: update that line, or add one.
+  const setMonthly = (goal, amount, line) => (line
+    ? updateLine(line.id, { amount })
+    : Number(amount) > 0
+      ? addLine('SAVE', { name: goal.name, amount, kind: goal.kind === 'EMERGENCY' ? 'EMERGENCY' : 'GOAL', goalId: goal.id })
+      : Promise.resolve())
 
   return (
     <div className="space-y-4">
@@ -64,7 +71,8 @@ function Plan() {
           onAdd={(preset) => setEditor({ step: step.key, preset })} />
       ))}
 
-      <GoalsCard goals={goals} plannedFor={plannedFor} onSaveGoal={saveGoal} onDeleteGoal={removeGoal} onAddSaved={addSaved} />
+      <GoalsCard goals={goals} plannedFor={plannedFor} linesFor={linesFor} onSaveGoal={saveGoal} onDeleteGoal={removeGoal}
+        onAddSaved={addSaved} onSetMonthly={setMonthly} />
 
       <div className="flex justify-end">
         <button type="button" onClick={() => setConfirmReset(true)}
