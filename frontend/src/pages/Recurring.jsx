@@ -8,6 +8,7 @@ import PageHeader from '../components/common/PageHeader'
 import EmptyState from '../components/common/EmptyState'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { ExpenseCardSkeleton } from '../components/Skeleton'
+import { transactionAccountName } from '../utils/accounts'
 
 const INTERVAL_LABEL = { weekly: 'Weekly', monthly: 'Monthly' }
 
@@ -59,7 +60,7 @@ export default function Recurring() {
         actions={
           <button
             onClick={() => navigate('/add')}
-            className="w-10 h-10 rounded-xl bg-sky-500 hover:bg-sky-600 text-white flex items-center justify-center transition-all active:scale-95 shadow-md shadow-sky-500/20"
+            className="w-11 h-11 rounded-xl bg-sky-500 hover:bg-sky-600 text-white flex items-center justify-center transition-all active:scale-95 shadow-md shadow-sky-500/20"
             aria-label="Add recurring payment"
           >
             <Plus size={20} />
@@ -70,7 +71,7 @@ export default function Recurring() {
       {!loading && items.length > 0 && (
         <div className="card p-4 flex items-center justify-between">
           <div>
-            <p className="text-[10px] uppercase font-bold tracking-wider dark:text-gray-400 text-slate-500">Approx. per month</p>
+            <p className="text-xs uppercase font-bold tracking-wider dark:text-gray-400 text-slate-500">Approx. per month</p>
             <p className="text-2xl font-black tabular-nums dark:text-white text-slate-800 mt-0.5">{formatCurrency(monthlyTotal)}</p>
           </div>
           <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
@@ -98,7 +99,7 @@ export default function Recurring() {
                   <p className="font-bold text-sm dark:text-white text-slate-800 truncate">{item.title}</p>
                   <p className="text-xs dark:text-gray-400 text-slate-500 mt-0.5">
                     {INTERVAL_LABEL[item.recurringType] || item.recurringType} · {item.category}
-                    {item.paymentMethod ? ` · ${item.paymentMethod}` : ''}
+                    {item.paymentMethod ? ` · ${transactionAccountName(item)}` : ''}
                   </p>
                 </div>
                 <p className="font-bold text-sm tabular-nums text-danger flex-shrink-0">-{formatCurrency(item.amount)}</p>
@@ -113,14 +114,14 @@ export default function Recurring() {
                   <button
                     type="button"
                     onClick={() => navigate(`/edit/${item.id}`)}
-                    className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 active:scale-95 transition-all"
+                    className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 active:scale-95 transition-all min-h-[44px]"
                   >
                     <Pencil size={13} /> Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => setStopping(item)}
-                    className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-500 active:scale-95 transition-all"
+                    className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-500 active:scale-95 transition-all min-h-[44px]"
                   >
                     <StopCircle size={13} /> Stop
                   </button>

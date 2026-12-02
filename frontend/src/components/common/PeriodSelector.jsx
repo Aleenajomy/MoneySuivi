@@ -21,7 +21,7 @@ export default function PeriodSelector({ value, onChange }) {
             value === p.key
               ? 'gradient-blue text-white shadow-sm'
               : 'dark:text-gray-400 text-gray-500 hover:dark:text-gray-200 hover:text-gray-700'
-          }`}
+          } min-h-[44px]`}
         >
           {p.label}
         </button>

@@ -38,8 +38,8 @@ export default function StatCard({
           : 'hover:shadow-sm'
       } ${className}`}
     >
-      <div className="flex items-center justify-between mb-2 sm:mb-3">
-        <span className="text-[10px] sm:text-xs font-bold dark:text-gray-400 text-gray-500 uppercase tracking-wider truncate">
+      <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+        <span className="text-xs font-bold dark:text-gray-400 text-gray-500 uppercase tracking-wide leading-tight min-w-0">
           {label}
         </span>
         {Icon && (
@@ -52,7 +52,7 @@ export default function StatCard({
         {formattedAmount}
       </p>
       {subtext && (
-        <p className="text-[10px] sm:text-xs dark:text-gray-500 text-gray-400 mt-1 truncate">
+        <p className="text-xs dark:text-gray-400 text-gray-500 mt-1 truncate">
           {subtext}
         </p>
       )}

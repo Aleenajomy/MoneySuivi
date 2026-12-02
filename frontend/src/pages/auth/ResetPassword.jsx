@@ -9,7 +9,7 @@ import { PASSWORD_MIN, PASSWORD_MAX } from '../../utils/constants'
 function FieldError({ msg }) {
   if (!msg) return null
   return (
-    <p className="flex items-center gap-1 text-[11px] text-red-500 font-semibold mt-1" role="alert">
+    <p className="flex items-center gap-1 text-xs text-red-500 font-semibold mt-1" role="alert">
       <AlertCircle size={11} /> {msg}
     </p>
   )

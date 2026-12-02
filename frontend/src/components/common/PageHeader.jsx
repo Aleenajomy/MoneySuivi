@@ -26,7 +26,7 @@ export default function PageHeader({
           <button
             type="button"
             onClick={handleBack}
-            className="w-9 h-9 rounded-xl border dark:border-dark-border border-slate-200 dark:bg-dark-card bg-white dark:text-gray-300 text-slate-700 flex items-center justify-center hover:text-sky-500 hover:border-sky-500/30 transition-all active:scale-95 shadow-sm flex-shrink-0"
+            className="w-11 h-11 rounded-xl border dark:border-dark-border border-slate-200 dark:bg-dark-card bg-white dark:text-gray-300 text-slate-700 flex items-center justify-center hover:text-sky-500 hover:border-sky-500/30 transition-all active:scale-95 shadow-sm flex-shrink-0"
             aria-label="Go back"
           >
             <ArrowLeft size={16} />
@@ -38,7 +38,7 @@ export default function PageHeader({
               {title}
             </h1>
             {badge && (
-              <span className="px-2 py-0.5 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 text-xs font-bold uppercase tracking-wider">
                 {badge}
               </span>
             )}

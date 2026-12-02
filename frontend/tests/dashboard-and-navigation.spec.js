@@ -9,8 +9,8 @@ test.describe('Dashboard & Core Navigation UI', () => {
 
   test('should render Dashboard summary metrics, balance card, and period selectors', async ({ page }) => {
     // Total Balance card
-    await expect(page.locator('text=Total Balance').first()).toBeVisible();
-    await expect(page.locator('text=Active').first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Total balance' })).toBeVisible();
+    await expect(page.getByTestId('total-balance')).toBeVisible();
 
     // Period selectors (using exact match)
     await expect(page.getByRole('radio', { name: 'This Month', exact: true })).toBeVisible();
@@ -22,25 +22,25 @@ test.describe('Dashboard & Core Navigation UI', () => {
     await expect(page.getByRole('radio', { name: 'This Year', exact: true })).toHaveAttribute('aria-checked', 'true');
 
     // Metric stat cards
-    await expect(page.locator('text=Income').first()).toBeVisible();
-    await expect(page.locator('text=Expenses').first()).toBeVisible();
-    await expect(page.locator('text=Net Worth').first()).toBeVisible();
-    await expect(page.locator('text=Savings Rate').first()).toBeVisible();
+    for (const label of ['Income', 'Spent', 'Saved', 'Net worth']) {
+      await expect(page.getByRole('button', { name: new RegExp(`^${label}`) })).toBeVisible();
+    }
   });
 
   test('should open and close the Account Breakdown modal', async ({ page }) => {
-    // Click 'View Details' on balance card
-    const viewDetailsBtn = page.getByRole('button', { name: /view details/i });
+    const viewDetailsBtn = page.getByRole('button', { name: 'See all accounts' });
     await expect(viewDetailsBtn).toBeVisible();
     await viewDetailsBtn.click();
 
     // Modal should show breakdown details
-    await expect(page.getByRole('heading', { name: 'Account Summary' })).toBeVisible();
-    await expect(page.locator('text=UPI').first()).toBeVisible();
+    const accounts = page.getByRole('dialog');
+    await expect(page.getByRole('heading', { name: 'Your accounts' })).toBeVisible();
+    for (const name of ['Cash', 'UPI', 'Bank', 'Credit card', 'Debit card']) await expect(accounts.getByText(name, { exact: true })).toBeVisible();
+    await expect(accounts.getByText('Other', { exact: true })).toHaveCount(0);
 
     // Close modal via Close button
-    await page.getByRole('button', { name: 'Close' }).click();
-    await expect(page.getByRole('heading', { name: 'Account Summary' })).not.toBeVisible();
+    await accounts.getByRole('button', { name: 'Close' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Your accounts' })).not.toBeVisible();
   });
 
   test('should toggle dark/light theme mode', async ({ page }) => {
@@ -114,10 +114,10 @@ test.describe('Dashboard & Core Navigation UI', () => {
     await expect(page).toHaveURL(/#\/budgets/);
     await expect(page.getByRole('heading', { name: 'Category Budgets' })).toBeVisible();
 
-    // 6. Ledger
-    await aside.getByRole('button', { name: 'Ledger' }).click();
+    // 6. Lend & Borrow
+    await aside.getByRole('button', { name: 'Lend & Borrow' }).click();
     await expect(page).toHaveURL(/#\/ledger/);
-    await expect(page.getByRole('heading', { name: 'Borrow & Lend' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lend & Borrow' })).toBeVisible();
 
     // 7. Profile
     await aside.getByRole('button', { name: 'Profile' }).click();

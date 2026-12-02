@@ -36,12 +36,12 @@ test.describe('Recurring payments on mobile', () => {
     await setupApiMocks(page, { loggedIn: true });
   });
 
-  test('is reachable from the EMI tab and lists recurring payments', async ({ page }) => {
+  test('is reachable from More and lists recurring payments', async ({ page }) => {
     await mockRecurringApi(page, [rent]);
     await page.goto('/#/');
     const bottomNav = page.locator('nav[aria-label="Mobile Bottom Navigation"]');
-    await bottomNav.getByRole('button', { name: 'EMI' }).click();
-    await page.getByRole('button', { name: /Recurring Payments/ }).click();
+    await bottomNav.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: /Recurring/ }).click();
 
     await expect(page).toHaveURL(/#\/recurring$/);
     await expect(page.getByRole('heading', { name: 'Recurring Payments' })).toBeVisible();
@@ -50,10 +50,17 @@ test.describe('Recurring payments on mobile', () => {
     await expect(item).toContainText('House Rent');
     await expect(item).toContainText('Monthly');
     await expect(item).toContainText('01 Nov 2026');
-    await expect(bottomNav.getByRole('button', { name: 'EMI' })).toHaveAttribute('aria-current', 'page');
+    await expect(bottomNav.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('is reachable from the Upcoming Payments card on Home', async ({ page }) => {
+  test('is reachable from the Loans & EMIs page', async ({ page }) => {
+    await mockRecurringApi(page, [rent]);
+    await page.goto('/#/emis');
+    await page.getByRole('button', { name: /Recurring Payments/ }).click();
+    await expect(page).toHaveURL(/#\/recurring$/);
+  });
+
+  test('is reachable from the Coming up card on Home', async ({ page }) => {
     await mockRecurringApi(page, [rent]);
     await page.goto('/#/');
     await page.getByRole('button', { name: 'Manage recurring payments' }).click();

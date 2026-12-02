@@ -35,14 +35,15 @@ test.describe('Financial Tools: Budgets, EMIs, Net Worth & Ledger', () => {
 
     // Verify Asset and Liquid balance from mock
     await expect(page.locator('text=Mutual Funds').first()).toBeVisible();
-    await expect(page.locator('text=Total Assets').first()).toBeVisible();
+    await expect(page.getByText('Things you own').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /What you owe/ })).toBeVisible();
   });
 
   test('should render Ledger with contact records and balances', async ({ page }) => {
     await page.goto('/#/ledger');
 
     // Heading
-    await expect(page.getByRole('heading', { name: 'Borrow & Lend' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lend & Borrow' })).toBeVisible();
 
     // Contact name from mock
     await expect(page.locator('text=Rahul Sharma').first()).toBeVisible();

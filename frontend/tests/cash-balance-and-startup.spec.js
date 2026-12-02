@@ -67,11 +67,11 @@ test.describe('Cash Balance & Startup Stability Tests', () => {
     await expect(page.locator('text=₹70,750').first()).toBeVisible();
 
     // Open Account Summary modal to verify initial Cash
-    await page.getByRole('button', { name: /view details/i }).click();
-    await expect(page.getByText('Account Summary')).toBeVisible();
-    // The modal and its row container both match the Cash filter.
-    await expect(page.locator('div').filter({ hasText: /^Cash/ }).getByText('₹5,000').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'See all accounts' }).click();
+    let accounts = page.getByRole('dialog');
+    await expect(accounts.getByRole('listitem').filter({ hasText: 'Cash' })).toContainText('₹5,000');
+    await expect(accounts.getByRole('listitem').filter({ hasText: 'Bank' })).toContainText('₹50,000');
+    await accounts.getByRole('button', { name: 'Close', exact: true }).click();
 
     // 2. Add Cash Income of 2,000
     await page.goto('/#/add?type=income');
@@ -88,12 +88,11 @@ test.describe('Cash Balance & Startup Stability Tests', () => {
     await expect(page.locator('text=₹72,750').first()).toBeVisible();
 
     // Verify inside Account Summary breakdown modal
-    await page.getByRole('button', { name: /view details/i }).click();
-    const modal = page.locator('.card').filter({ hasText: 'Account Summary' });
-    await expect(modal).toBeVisible();
-    await expect(modal.getByText('₹7,000')).toBeVisible();
-    await expect(modal.getByText('₹72,750')).toBeVisible();
-    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'See all accounts' }).click();
+    accounts = page.getByRole('dialog');
+    await expect(accounts.getByRole('listitem').filter({ hasText: 'Cash' })).toContainText('₹7,000');
+    await expect(accounts.getByRole('listitem').filter({ hasText: 'Total' })).toContainText('₹72,750');
+    await accounts.getByRole('button', { name: 'Close', exact: true }).click();
 
     // 3. Refresh app and verify Total Amount persists
     await page.reload();

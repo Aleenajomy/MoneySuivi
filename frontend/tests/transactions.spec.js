@@ -34,30 +34,26 @@ test.describe('Transaction Management UI & Functions', () => {
     await expect(page.getByRole('button', { name: 'Food' })).toBeVisible();
   });
 
-  test('should NOT show Bank option on Expense and Income, but keep Bank available for Transfer', async ({ page }) => {
+  test('one account is called Bank everywhere, and transfers offer no second Bank', async ({ page }) => {
     await page.goto('/#/add');
+    const options = (select) => select.locator('option').evaluateAll(os => os.map(o => ({ value: o.value, label: o.textContent })));
 
-    // 1. In Expense mode (default): verify "Paid Using" dropdown does NOT have Bank
-    const paymentSelect = page.locator('select').first();
-    await expect(paymentSelect).toBeVisible();
-    const expenseOptions = await paymentSelect.locator('option').allTextContents();
-    expect(expenseOptions).not.toContain('Bank');
-    expect(expenseOptions).toContain('UPI');
-    expect(expenseOptions).toContain('Cash');
+    // Paid using / received in: Net Banking is shown as Bank; the stored value is unchanged.
+    for (const type of ['Expense', 'Income']) {
+      await page.getByRole('button', { name: type, exact: true }).click();
+      const list = await options(page.locator('select').first());
+      expect(list.map(o => o.label)).toEqual(['UPI', 'Cash', 'Credit Card', 'Debit Card', 'Bank', 'Other']);
+      expect(list.find(o => o.label === 'Bank').value).toBe('Net Banking');
+    }
 
-    // 2. Switch to Income mode: verify "Received In" dropdown does NOT have Bank
-    await page.getByRole('button', { name: 'Income', exact: true }).click();
-    const incomeOptions = await page.locator('select').first().locator('option').allTextContents();
-    expect(incomeOptions).not.toContain('Bank');
-    expect(incomeOptions).toContain('UPI');
-    expect(incomeOptions).toContain('Cash');
-
-    // 3. Switch to Transfer mode: verify "Transfer From" and "Transfer To" DO have Bank
+    // Transfers: "Bank" always means the same balance as above; the old Bank value (the UPI
+    // balance) is not offered twice.
     await page.getByRole('button', { name: 'Transfer', exact: true }).click();
-    const fromOptions = await page.locator('select').first().locator('option').allTextContents();
-    const toOptions = await page.locator('select').nth(1).locator('option').allTextContents();
-    expect(fromOptions).toContain('Bank');
-    expect(toOptions).toContain('Bank');
+    for (const select of [page.locator('select').first(), page.locator('select').nth(1)]) {
+      const list = await options(select);
+      expect(list.filter(o => o.label === 'Bank')).toEqual([{ value: 'Net Banking', label: 'Bank' }]);
+      expect(list.filter(o => o.label === 'UPI')).toHaveLength(1);
+    }
   });
 
   test('should fill out and submit a new expense transaction', async ({ page }) => {
@@ -115,6 +111,38 @@ test.describe('Transaction Management UI & Functions', () => {
     await expect(card).toBeVisible();
     await expect(card.getByText('Other', { exact: true }).last()).toBeVisible();
     await expect(card.getByText('UPI', { exact: true })).toHaveCount(0);
+  });
+
+  test('history shows Net Banking entries as Bank', async ({ page }) => {
+    const entry = { id: 'exp_nb', title: 'Electricity bill', amount: 1340, category: 'Bills', type: 'expense',
+      accountType: 'Net Banking', paymentMethod: 'Net Banking', expenseDate: new Date().toISOString() };
+    await page.route((url) => url.pathname === '/api/expenses', (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ expenses: [entry], currentPage: 1, totalPages: 1, totalCount: 1 }),
+    }));
+    await page.goto('/#/history');
+    const card = page.locator('div', { hasText: 'Electricity bill' }).filter({ hasText: '1,340' }).last();
+    await expect(card.getByText('Bank', { exact: true })).toBeVisible();
+    await expect(card.getByText('Net Banking', { exact: true })).toHaveCount(0);
+  });
+
+  test('an old transfer saved from "Bank" opens as UPI, the balance it always moved', async ({ page }) => {
+    const transfer = { id: 'tr_old', title: 'Transfer Bank to Cash', amount: 500, category: 'Transfer', type: 'transfer',
+      accountType: 'Bank', paymentMethod: 'Bank', fromAccountType: 'Bank', toAccountType: 'Cash', expenseDate: new Date().toISOString() };
+    let saved = null;
+    await page.route((url) => url.pathname === '/api/expenses/tr_old', (route) => {
+      if (route.request().method() === 'PUT') {
+        saved = route.request().postDataJSON();
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, expense: { ...transfer, ...saved } }) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ expense: transfer }) });
+    });
+    await page.goto('/#/edit/tr_old');
+    await expect(page.locator('select').first()).toHaveValue('UPI');
+    await expect(page.locator('select').nth(1)).toHaveValue('Cash');
+    await page.locator('button[type="submit"]').click();
+    await expect.poll(() => saved).not.toBeNull();
+    expect(saved).toMatchObject({ fromAccountType: 'UPI', toAccountType: 'Cash', title: 'Transfer UPI to Cash' });
   });
 
   test('should view history and search transactions', async ({ page }) => {

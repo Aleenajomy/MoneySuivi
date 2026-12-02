@@ -197,7 +197,7 @@ export default function History() {
                 className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all text-center ${isActive
                   ? 'bg-sky-500 text-white shadow-sm'
                   : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white'
-                }`}
+                } min-h-[44px]`}
               >
                 {t.label}
               </button>
@@ -218,7 +218,7 @@ export default function History() {
               className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${filters.category === cat
                 ? 'bg-sky-500 border-sky-500 text-white shadow-sm'
                 : 'dark:bg-dark-card bg-white dark:border-dark-border border-slate-200 text-slate-600 dark:text-gray-300 hover:border-sky-500/30'
-              }`}
+              } min-h-[44px]`}
             >
               {cat}
             </button>
@@ -231,7 +231,7 @@ export default function History() {
         <label className="label">Date Range</label>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <span className="text-[10px] font-semibold dark:text-gray-500 text-gray-400 uppercase">From</span>
+            <span className="text-xs font-semibold dark:text-gray-500 text-gray-400 uppercase">From</span>
             <input
               type="date"
               className="input mt-1"
@@ -240,7 +240,7 @@ export default function History() {
             />
           </div>
           <div>
-            <span className="text-[10px] font-semibold dark:text-gray-500 text-gray-400 uppercase">To</span>
+            <span className="text-xs font-semibold dark:text-gray-500 text-gray-400 uppercase">To</span>
             <input
               type="date"
               className="input mt-1"
@@ -308,7 +308,7 @@ export default function History() {
           <button
             type="button"
             onClick={() => setShowFilters(prev => !prev)}
-            className={`lg:hidden relative w-10 h-10 rounded-xl border flex items-center justify-center transition-all active:scale-95 shadow-sm ${
+            className={`lg:hidden relative w-11 h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 shadow-sm ${
               showFilters || activeFilterCount
                 ? 'bg-primary/10 border-primary/20 text-primary'
                 : 'dark:bg-dark-card bg-light-card dark:border-dark-border border-light-border dark:text-gray-400 text-gray-500'
@@ -318,7 +318,7 @@ export default function History() {
           >
             <SlidersHorizontal size={16} />
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-danger text-white text-[9px] font-bold leading-4 flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-danger text-white text-xs font-bold leading-4 flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -374,7 +374,7 @@ export default function History() {
                     <span className="text-xs font-bold text-slate-800 dark:text-gray-200">
                       {formatGroupHeaderDate(group.dateObj)}
                     </span>
-                    <div className="flex items-center gap-2.5 text-[11px] font-bold tabular-nums">
+                    <div className="flex items-center gap-2.5 text-xs font-bold tabular-nums">
                       {group.dayIncome > 0 && (
                         <span className="text-emerald-500 font-semibold">+ {formatCurrency(group.dayIncome)}</span>
                       )}
@@ -412,7 +412,7 @@ export default function History() {
             <div className="flex items-center justify-between border-b dark:border-dark-border border-light-border pb-3">
               <span className="text-sm font-black dark:text-white text-slate-800 uppercase tracking-wider">Filters & Actions</span>
               {activeFilterCount > 0 && (
-                <span className="min-w-[18px] h-4.5 px-1.5 rounded-full bg-primary text-white text-[9px] font-bold leading-4.5 flex items-center justify-center">
+                <span className="min-w-[18px] h-4.5 px-1.5 rounded-full bg-primary text-white text-xs font-bold leading-4.5 flex items-center justify-center">
                   {activeFilterCount} active
                 </span>
               )}
